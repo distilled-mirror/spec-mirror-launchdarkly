@@ -14797,7 +14797,7 @@
           "Contexts"
         ],
         "summary": "Evaluate flags for context instance",
-        "description": "Evaluate flags for a context instance, for example, to determine the expected flag variation. **Do not use this API instead of an SDK.** The LaunchDarkly SDKs are specialized for the tasks of evaluating feature flags in your application at scale and generating analytics events based on those evaluations. This API is not designed for that use case. Any evaluations you perform with this API will not be reflected in features such as flag statuses and flag insights. Context instances evaluated by this API will not appear in the Contexts list. To learn more, read [Comparing LaunchDarkly SDKs and REST API](https://launchdarkly.com/docs/guides/api/comparing-sdk-rest-api).\n\n### Filtering\n\nLaunchDarkly supports the `filter` query param for filtering, with the following fields:\n\n- `query` filters for a string that matches against the flags' keys and names. It is not case sensitive. For example: `filter=query equals dark-mode`.\n- `tags` filters the list to flags that have all of the tags in the list. For example: `filter=tags contains [\"beta\",\"q1\"]`.\n\nYou can also apply multiple filters at once. For example, setting `filter=query equals dark-mode, tags contains [\"beta\",\"q1\"]` matches flags which match the key or name `dark-mode` and are tagged `beta` and `q1`.\n",
+        "description": "Evaluate flags for a context instance, for example, to determine the expected flag variation. **Do not use this API instead of an SDK.** The LaunchDarkly SDKs are specialized for the tasks of evaluating feature flags in your application at scale and generating analytics events based on those evaluations. This API is not designed for that use case. Any evaluations you perform with this API will not be reflected in features such as flag statuses and flag insights. Context instances evaluated by this API will not appear in the Contexts list. To learn more, read [Comparing LaunchDarkly SDKs and REST API](https://launchdarkly.com/docs/guides/api/comparing-sdk-rest-api).\n\n### Filtering\n\nLaunchDarkly supports the `filter` query param for filtering, with the following fields:\n\n- `query` filters for a string that matches against the flags' keys, names, and descriptions. It is not case sensitive, and it matches any part of the value. For example: `filter=query equals dark-mode`.\n- `tags` filters the list to flags that have all of the tags in the list. For example: `filter=tags contains [\"beta\",\"q1\"]`.\n- `purpose` filters the list by flag purpose. Use `equals` to include only flags with that purpose, or `notEquals` to exclude them. For example: `filter=purpose equals migration` or `filter=purpose notEquals holdout`.\n\nYou can also apply multiple filters at once. For example, setting `filter=query equals dark-mode, tags contains [\"beta\",\"q1\"]` matches flags whose key, name, or description contains `dark-mode` and are tagged `beta` and `q1`.\n",
         "parameters": [
           {
             "name": "projectKey",
@@ -53674,7 +53674,12 @@
             "type": "boolean"
           },
           "mfaGracePeriodExpiresAt": {
+            "description": "When the member's grace period for enrolling in multi-factor authentication (MFA) ends. Only present for a member who has not enrolled, while their grace period is running: after it has started and before it has ended.",
             "$ref": "#/components/schemas/UnixMillis"
+          },
+          "mfaGracePeriodPending": {
+            "type": "boolean",
+            "description": "True when multi-factor authentication (MFA) is required for the member, the member has not enrolled, and their grace period has not started. Omitted otherwise, including when the member has no grace period."
           }
         }
       },
