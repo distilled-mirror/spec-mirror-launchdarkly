@@ -12,7 +12,7 @@
 
 This documentation describes the LaunchDarkly REST API. To access the complete OpenAPI spec directly, use [Get OpenAPI spec](https://launchdarkly.com/docs/api/other/gets-the-openapi-spec-in-json.md).
 
-To learn how to use LaunchDarkly using the user interface (UI) instead, read our [product documentation](https://launchdarkly.com/docs/home.md).
+To learn how to use LaunchDarkly using the UI (user interface) instead, read our [product documentation](https://launchdarkly.com/docs/home.md).
 
 ## Authentication
 
@@ -20,12 +20,12 @@ The LaunchDarkly REST API uses the HTTPS protocol with a minimum TLS version of 
 
 All REST API resources are authenticated with either [personal or service access tokens](https://launchdarkly.com/docs/home/account/api), or session cookies. Other authentication mechanisms are not supported. You can manage personal access tokens on your [**Authorization**](https://app.launchdarkly.com/settings/authorization) page in the LaunchDarkly UI.
 
-LaunchDarkly also has SDK keys, mobile keys, and client-side IDs that are used by our server-side SDKs, mobile SDKs, and JavaScript-based SDKs, respectively. **These keys cannot be used to access our REST API**. These keys are environment-specific, and can only perform read-only operations such as fetching feature flag settings.
+LaunchDarkly also has SDK (The LaunchDarkly SDK is the software development kit that you use to integrate LaunchDarkly with your application's code.) keys, mobile keys, and client-side IDs that are used by our server-side SDKs, mobile SDKs, and JavaScript-based SDKs, respectively. **These keys cannot be used to access our REST API**. These keys are environment-specific, and can only perform read-only operations such as fetching feature flag (A flag is the basic unit of feature management.) settings.
 
 | Auth mechanism | Allowed resources | Use cases |
 | - | - | - |
 | [Personal or service access tokens](https://launchdarkly.com/docs/home/account/api) | Can be customized on a per-token basis | Building scripts, custom integrations, data export. |
-| SDK keys | Can only access read-only resources specific to server-side SDKs. Restricted to a single environment. | Server-side SDKs |
+| SDK keys | Can only access read-only resources specific to server-side SDKs. Restricted to a single environment (An environment is an organizational unit contained within a project.). | Server-side SDKs |
 | Mobile keys | Can only access read-only resources specific to mobile SDKs, and only for flags marked available to mobile keys. Restricted to a single environment. | Mobile SDKs |
 | Client-side ID | Can only access read-only resources specific to JavaScript-based client-side SDKs, and only for flags marked available to client-side. Restricted to a single environment. | Client-side JavaScript |
 
@@ -81,7 +81,7 @@ Sometimes the detailed representation of a resource does not include all of the 
 
 To include the additional attributes, append the `expand` request parameter to your request and add a comma-separated list of the attributes to include. For example, when you append `?expand=members,maintainers` to the [Get team](https://launchdarkly.com/docs/api/teams/get-team.md) endpoint, the expanded response includes both of these attributes.
 
-### Links and addressability
+### Links and addressing issues
 
 The best way to navigate the API is by following links. These are attributes in representations that link to other resources. The API always uses the same format for links:
 
@@ -284,7 +284,7 @@ We do not publicly document the specific number of calls permitted by any of the
 
 > ### Rate limiting and SDKs
 >
-> LaunchDarkly SDKs are never rate limited and do not use the API endpoints defined here. LaunchDarkly uses a different set of approaches, including streaming/server-sent events and a global CDN, to ensure availability to the routes used by LaunchDarkly SDKs.
+> LaunchDarkly SDKs are never rate limited and do not use the API endpoints defined here. LaunchDarkly uses a different set of approaches, including streaming/server-sent events and a global CDN (content delivery network), to ensure availability to the routes used by LaunchDarkly SDKs.
 
 ### Global rate limits
 
@@ -368,7 +368,7 @@ LD-API-Version: beta
 
 ## Federal and EU environments
 
-In addition to the commercial versions, LaunchDarkly offers instances for federal agencies and those based in the European Union (EU).
+In addition to the commercial versions, LaunchDarkly offers instances for federal agencies and those based in the EU (European Union).
 
 ### Federal environments
 
@@ -384,7 +384,7 @@ The version of LaunchDarkly that is available in the EU is different from the ve
 
 If you are working in the EU instance of LaunchDarkly, the base URI for each request is `https://app.eu.launchdarkly.com`.
 
-To learn more, read [LaunchDarkly in the European Union (EU)](https://launchdarkly.com/docs/home/infrastructure/eu.md).
+To learn more, read [LaunchDarkly in the EU](https://launchdarkly.com/docs/home/infrastructure/eu.md).
 
 ## Versioning
 
@@ -442,7 +442,7 @@ If you would like to upgrade your integration to use a new API version, you can 
       <td>`20220603`</td>
 
       <td>
-        <ul><li>Changed the [list projects](https://launchdarkly.com/docs/api/projects/list-projects.md) return value:<ul><li>Response is now paginated with a default limit of `20`.</li><li>Added support for filter and sort.</li><li>The project `environments` field is now expandable. This field is omitted by default.</li></ul></li><li>Changed the [get project](https://launchdarkly.com/docs/api/projects/get-project.md) return value:<ul><li>The `environments` field is now expandable. This field is omitted by default.</li></ul></li></ul>
+        <ul><li>Changed the [list projects](https://launchdarkly.com/docs/api/projects/list-projects.md) return value:<ul><li>Response is now paginated with a default limit of `20`.</li><li>Added support for filter and sort.</li><li>The project (A project is an organizational unit in your LaunchDarkly account.) `environments` field is now expandable. This field is omitted by default.</li></ul></li><li>Changed the [get project](https://launchdarkly.com/docs/api/projects/get-project.md) return value:<ul><li>The `environments` field is now expandable. This field is omitted by default.</li></ul></li></ul>
       </td>
 
       <td>2025-04-15</td>
@@ -452,7 +452,7 @@ If you would like to upgrade your integration to use a new API version, you can 
       <td>`20210729`</td>
 
       <td>
-        <ul><li>Changed the [create approval request](https://launchdarkly.com/docs/api/approvals/create-approval-request.md) return value. It now returns HTTP Status Code `201` instead of `200`.</li><li> Changed the [get user](https://launchdarkly.com/docs/api/users/get-user.md) return value. It now returns a user record, not a user. </li><li>Added additional optional fields to environment, segments, flags, members, and segments, including the ability to create big segments. </li><li> Added default values for flag variations when new environments are created. </li><li>Added filtering and pagination for getting flags and members, including `limit`, `number`, `filter`, and `sort` query parameters. </li><li>Added endpoints for expiring user targets for flags and segments, scheduled changes, access tokens, Relay Proxy configuration, integrations and subscriptions, and approvals. </li></ul>
+        <ul><li>Changed the [create approval request](https://launchdarkly.com/docs/api/approvals/create-approval-request.md) return value. It now returns HTTP Status Code `201` instead of `200`.</li><li> Changed the [get user](https://launchdarkly.com/docs/api/users/get-user.md) return value. It now returns a user record, not a user. </li><li>Added additional optional fields to environment, segments (A segment is a list of contexts that you can use to manage flag targeting behavior in bulk.), flags, members, and segments, including the ability to create big segments. </li><li> Added default values for flag variations (A variation is a description of a possible value that a flag or AgentControl config can have.) when you create new environments. </li><li>Added filtering and pagination for getting flags and members, including `limit`, `number`, `filter`, and `sort` query parameters. </li><li>Added endpoints for expiring user targets (A target is an individual context or a set of contexts described by a targeting rule.) for flags and segments, scheduled changes, access tokens, Relay Proxy configuration, integrations and subscriptions, and approvals. </li></ul>
       </td>
 
       <td>2023-06-03</td>
@@ -462,7 +462,7 @@ If you would like to upgrade your integration to use a new API version, you can 
       <td>`20191212`</td>
 
       <td>
-        <ul><li>[List feature flags](https://launchdarkly.com/docs/api/feature-flags/list-feature-flags.md) now defaults to sending summaries of feature flag configurations, equivalent to setting the query parameter `summary=true`. Summaries omit flag targeting rules and individual user targets from the payload. </li><li> Added endpoints for flags, flag status, projects, environments, audit logs, members, users, custom roles, segments, usage, streams, events, and data export. </li></ul>
+        <ul><li>[List feature flags](https://launchdarkly.com/docs/api/feature-flags/list-feature-flags.md) now defaults to sending summaries of feature flag configurations, equivalent to setting the query parameter `summary=true`. Summaries omit flag targeting rules (A rule or targeting rule is a description of which contexts should be included for a given outcome.) and individual user targets from the payload. </li><li> Added endpoints for flags, flag status, projects, environments, audit logs, members, users, custom roles (A custom role is a set of permissions that you define that describes the access a member has.), segments, usage, streams, events, and data export. </li></ul>
       </td>
 
       <td>2022-07-29</td>

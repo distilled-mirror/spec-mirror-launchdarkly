@@ -26,10 +26,10 @@ You can scope your API tokens to restrict the set of operations they can perform
 
 When you [create an access token](https://launchdarkly.com/docs/home/account/api-create.md), use the **Role** menu to set the scope for your access token:
 
-* You can select a specific role. Choosing a role gives the token the same permissions as the role.
-  * Select Reader, Writer, Admin, or Owner if you want to use a base role.
-  * Select **Custom** to choose another role, either one you've created or one provided by LaunchDarkly. This option is available only if your LaunchDarkly subscription includes custom roles.
-* You can select **Inline policy** to create a role policy that applies only to this token. This option is available only if your LaunchDarkly subscription includes custom roles.
+* You can select a specific role (A role is a description of the access that a member or team has within LaunchDarkly.). Choosing a role gives the token the same permissions as the role.
+  * Select Reader, Writer, Admin, or Owner if you want to use a base role (A base role is a set of permissions that describes the access a member has.).
+  * Select **Custom** to choose another role, either one you've created or one provided by LaunchDarkly. This option is available only if your LaunchDarkly subscription includes custom roles (A custom role is a set of permissions that you define that describes the access a member has.).
+* You can select **Inline policy** to create a role policy (A policy is part of a custom role and defines what members can or cannot do in LaunchDarkly.) that applies only to this token. This option is available only if your LaunchDarkly subscription includes custom roles.
 
 > [!WARNING]
 >
@@ -47,7 +47,7 @@ When you [create an access token](https://launchdarkly.com/docs/home/account/api
 >
 > **Personal API access tokens and the principle of least privilege**
 >
-> As a best practice, we recommend giving your tokens the smallest scope required for your integration. For example, if your integration is not designed to modify your Production environment, use a custom role or inline policy to restrict access appropriately.
+> As a best practice, we recommend giving your tokens the smallest scope required for your integration. For example, if your integration is not designed to modify your Production environment (An environment is an organizational unit contained within a project.), use a custom role or inline policy to restrict access appropriately.
 
 > [!WARNING]
 >
@@ -63,13 +63,13 @@ The different token types respond differently when their creators' permissions c
 
 You can configure a personal access token to have the same permissions that you do, or more restrictive permissions. Your personal tokens can never do more than you can in LaunchDarkly.
 
-If you have permissions through a custom role, you can configure a personal access token to also have that custom role. If the custom role uses [role attributes](https://launchdarkly.com/docs/home/getting-started/vocabulary.md#role-attribute), then the access token will have the same value for the role attribute as you do. For example, suppose an administrator assigned you a custom role and set the value of its role attribute to `projectA` during the assignment. When you configure a personal access token with this custom role, the access token will also use the custom role with role attribute set to `projectA`. To learn more, read [Using role scope](https://launchdarkly.com/docs/home/account/roles/role-scope.md).
+If you have permissions through a custom role, you can configure a personal access token to also have that custom role. If the custom role uses [role attributes](https://launchdarkly.com/docs/home/getting-started/vocabulary.md#role-attribute), then the access token will have the same value for the role attribute (A role attribute is a key that you may use to parameterize a role.) as you do. For example, suppose an administrator assigned you a custom role and set the value of its role attribute to `projectA` during the assignment. When you configure a personal access token with this custom role, the access token will also use the custom role with role attribute set to `projectA`. To learn more, read [Using role scope](https://launchdarkly.com/docs/home/account/roles/role-scope.md).
 
 If your own permissions are ever reduced, personal tokens you have created have reduced scope as well. For example, if you have a base role of Writer and create a Writer token, but then are downgraded to a base role of Reader, your Writer token is also downgraded. After your permissions change, that token behaves like a Reader token.
 
-If an account member with personal access tokens is removed from your LaunchDarkly team, their personal tokens are deactivated.
+If you remove an account member with personal access tokens from your LaunchDarkly team, their personal tokens are deactivated.
 
-Use a personal token when you want to access the LaunchDarkly API for your temporary or personal use. Personal tokens are tied to your member ID, which is an immutable identifier that does not change even if your email address is updated, for example through SCIM during an identity provider migration. This means your personal tokens remain valid after an email change.
+Use a personal token when you want to access the LaunchDarkly API for your temporary or personal use. Personal tokens are tied to your member ID, which is an immutable identifier that does not change even if your identity provider updates your email address, for example through SCIM (System for Cross-domain Identity Management) during an identity provider migration. This means your personal tokens remain valid after an email change.
 
 ### Service tokens
 
@@ -95,9 +95,9 @@ Use a service token to create long-term integrations with the LaunchDarkly API.
 
 ## API token usage visibility
 
-The "Last used" column in the API access tokens list reflects only requests made to the LaunchDarkly REST API. It does not update when a token is used for other purposes, such as sending trace data or other telemetry through the OpenTelemetry Protocol (OTLP) endpoint.
+The "Last used" column in the API access tokens list reflects only requests made to the LaunchDarkly REST API. It does not update when a token is used for other purposes, such as sending trace (A trace is a record of activity across spans in your application.) data or other telemetry through the OpenTelemetry Protocol (OTLP) endpoint.
 
-If a token is used exclusively for data ingestion through these endpoints, it may display as "Never used" in the UI even though it is actively sending data to LaunchDarkly.
+If a token is used exclusively for data ingestion through these endpoints, it may display as "Never used" in the UI (user interface) even though it is actively sending data to LaunchDarkly.
 
 ## Restricting who can create and manage API access tokens
 
