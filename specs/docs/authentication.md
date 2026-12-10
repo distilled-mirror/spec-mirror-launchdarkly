@@ -95,7 +95,7 @@ Use a service token to create long-term integrations with the LaunchDarkly API.
 
 ## API token usage visibility
 
-The "Last used" column in the API access tokens list reflects only requests made to the LaunchDarkly REST API. It does not update when a token is used for other purposes, such as sending trace (A trace is a record of activity across spans in your application.) data or other telemetry through the OpenTelemetry Protocol (OTLP) endpoint.
+The "Last used" column in the API access tokens list reflects only requests made to the LaunchDarkly REST API. It does not update when a token is used for other purposes, such as sending trace (A trace is a record of activity across spans in your application.) data or other telemetry through the OTLP (OpenTelemetry Protocol) endpoint.
 
 If a token is used exclusively for data ingestion through these endpoints, it may display as "Never used" in the UI (user interface) even though it is actively sending data to LaunchDarkly.
 

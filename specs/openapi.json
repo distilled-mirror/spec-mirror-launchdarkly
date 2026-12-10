@@ -19059,11 +19059,11 @@
           {
             "name": "filter",
             "in": "query",
-            "description": "A comma-separated list of filters. This endpoint only accepts filtering by `experimentKey`. The filter returns layers which include that experiment for the selected environment(s). For example: `filter=reservations.experimentKey contains expKey`.",
+            "description": "A comma-separated list of filters. Supported fields: `query` (case-insensitive match against layer name or key; for example `filter=query equals \\",
             "schema": {
               "type": "string",
               "format": "string",
-              "description": "A comma-separated list of filters. This endpoint only accepts filtering by `experimentKey`. The filter returns layers which include that experiment for the selected environment(s). For example: `filter=reservations.experimentKey contains expKey`."
+              "description": "A comma-separated list of filters. Supported fields: `query` (case-insensitive match against layer name or key; for example `filter=query equals \\"
             }
           }
         ],
@@ -36033,7 +36033,7 @@
             "style": "form"
           },
           {
-            "description": "A filter to apply to the list of views. Supports the following fields and operators: `name` (equals, notEquals, startsWith, contains, anyOf), `key` (equals, notEquals, startsWith, contains, anyOf), `tag` (equals, anyOf), `maintainerId` (equals, anyOf), `isPayloadView` (equals).",
+            "description": "A filter to apply to the list of views. Supports the following fields and operators: `name` (equals, notEquals, startsWith, contains, anyOf), `key` (equals, notEquals, startsWith, contains, anyOf), `tag` (equals, anyOf), `maintainerId` (equals, anyOf), `createdBy` (equals, anyOf), `isPayloadView` (equals). `createdBy` is a member ID, or `me` for the authenticated member. Views created before this was recorded match their member maintainer.",
             "explode": true,
             "in": "query",
             "name": "filter",
@@ -36340,7 +36340,7 @@
             "style": "form"
           },
           {
-            "description": "A filter to apply to the list of views. Supports the following fields and operators: `name` (equals, notEquals, startsWith, contains, anyOf), `key` (equals, notEquals, startsWith, contains, anyOf), `tag` (equals, anyOf), `maintainerId` (equals, anyOf), `isPayloadView` (equals).",
+            "description": "A filter to apply to the list of views. Supports the following fields and operators: `name` (equals, notEquals, startsWith, contains, anyOf), `key` (equals, notEquals, startsWith, contains, anyOf), `tag` (equals, anyOf), `maintainerId` (equals, anyOf), `createdBy` (equals, anyOf), `isPayloadView` (equals). `createdBy` is a member ID, or `me` for the authenticated member. Views created before this was recorded match their member maintainer.",
             "explode": true,
             "in": "query",
             "name": "filter",
