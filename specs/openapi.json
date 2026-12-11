@@ -44963,9 +44963,13 @@
             "description": "The default API version for this token"
           },
           "expiry": {
-            "description": "Timestamp of when the access token should expire, as a Unix epoch time in milliseconds. Omit for a token that does not expire.",
+            "description": "Timestamp of when the access token should expire, as a Unix epoch time in milliseconds. If omitted, the token gets the account's default expiry for its token type, if one is set, and otherwise does not expire.",
             "example": "1735689600000",
             "$ref": "#/components/schemas/UnixMillis"
+          },
+          "neverExpires": {
+            "type": "boolean",
+            "description": "Set to true to create a token that does not expire, instead of one that gets the account's default expiry. Cannot be combined with expiry. Rejected when the account requires tokens of this type to expire."
           }
         }
       },
