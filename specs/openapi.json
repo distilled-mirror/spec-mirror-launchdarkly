@@ -888,11 +888,11 @@
           {
             "name": "expand",
             "in": "query",
-            "description": "A comma-separated list of properties that can reveal additional information in the response. Options: `flags`.",
+            "description": "A comma-separated list of properties that can reveal additional information in the response. Options: `flags`, `views`.",
             "schema": {
               "type": "string",
               "format": "string",
-              "description": "A comma-separated list of properties that can reveal additional information in the response. Options: `flags`."
+              "description": "A comma-separated list of properties that can reveal additional information in the response. Options: `flags`, `views`."
             }
           }
         ],
@@ -983,11 +983,11 @@
           {
             "name": "expand",
             "in": "query",
-            "description": "A comma-separated list of properties that can reveal additional information in the response. Options: `flags`.",
+            "description": "A comma-separated list of properties that can reveal additional information in the response. Options: `flags`, `views`.",
             "schema": {
               "type": "string",
               "format": "string",
-              "description": "A comma-separated list of properties that can reveal additional information in the response. Options: `flags`."
+              "description": "A comma-separated list of properties that can reveal additional information in the response. Options: `flags`, `views`."
             }
           }
         ],
@@ -1060,7 +1060,7 @@
           "Applications (beta)"
         ],
         "summary": "Update application",
-        "description": "Update an application. You can update the `description` and `kind` fields. Requires a [JSON patch](https://datatracker.ietf.org/doc/html/rfc6902) representation of the desired changes to the application. To learn more, read [Updates](https://launchdarkly.com/docs/api#updates).",
+        "description": "Update an application. You can update the `description`, `kind`, and `maintainer` fields. The `maintainer` is a member ID or team key. The `name` and `key` fields are immutable. Requires a [JSON patch](https://datatracker.ietf.org/doc/html/rfc6902) representation of the desired changes to the application. To learn more, read [Updates](https://launchdarkly.com/docs/api#updates).",
         "parameters": [
           {
             "name": "applicationKey",
@@ -1085,6 +1085,11 @@
                   "op": "replace",
                   "path": "/description",
                   "value": "Updated description"
+                },
+                {
+                  "op": "replace",
+                  "path": "/maintainer",
+                  "value": "team-key-or-member-id"
                 }
               ]
             }
@@ -11549,7 +11554,7 @@
           "Metrics"
         ],
         "summary": "Update metric",
-        "description": "Patch a metric by key. Updating a metric uses a [JSON patch](https://datatracker.ietf.org/doc/html/rfc6902) representation of the desired changes. To learn more, read [Updates](https://launchdarkly.com/docs/api#updates).",
+        "description": "Patch a metric by key. Updating a metric uses a [JSON patch](https://datatracker.ietf.org/doc/html/rfc6902) representation of the desired changes. To learn more, read [Updates](https://launchdarkly.com/docs/api#updates). A ratio patch returns 400 if it leaves required aggregation settings missing, sets the numerator to numeric Count distinct, or configures `average` with `isNumeric: false` on a ratio term.",
         "parameters": [
           {
             "name": "projectKey",
@@ -20701,6 +20706,16 @@
               }
             }
           },
+          "409": {
+            "description": "Status conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusConflictErrorRep"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limited",
             "content": {
@@ -20716,7 +20731,7 @@
           "Custom roles"
         ],
         "summary": "Delete custom role",
-        "description": "Delete a custom role by key",
+        "description": "Delete a custom role by key. Returns a 409 if the role is assigned to any members or teams. When access token checks are enabled for your account, also returns a 409 if any active access token references the role.",
         "parameters": [
           {
             "name": "customRoleKey",
@@ -24715,6 +24730,16 @@
               }
             }
           },
+          "408": {
+            "description": "Request timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestTimeoutErrorRep"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Project identity is incomplete for the requested range",
             "content": {
@@ -25291,6 +25316,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ForbiddenErrorRep"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Request timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestTimeoutErrorRep"
                 }
               }
             }
@@ -26563,6 +26598,16 @@
               }
             }
           },
+          "408": {
+            "description": "Request timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestTimeoutErrorRep"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limited",
             "content": {
@@ -26805,6 +26850,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ForbiddenErrorRep"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Request timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestTimeoutErrorRep"
                 }
               }
             }
@@ -35428,6 +35483,149 @@
           }
         },
         "summary": "Update an agent optimization result",
+        "tags": [
+          "AgentControl"
+        ]
+      }
+    },
+    "/api/v2/projects/{projKey}/evaluations/{evaluationId}/runs/{runId}/export": {
+      "get": {
+        "description": "Download every result row of an offline evaluation run as CSV or JSONL. Each row has the dataset input, expected output, variables, metadata, the generated output, latency, token usage, and the score, verdict, and reason for each criterion. CSV has one `<criterion>.verdict`, `<criterion>.score`, and `<criterion>.reason` column per criterion, and prefixes a cell that a spreadsheet would run as a formula with a `'` character. JSONL has one object per row, with its criteria in a `criteria` list.\n\nThe response is a file download. The `Content-Disposition` header names the file after the evaluation and the run, for example `My evaluation run 1b2c3d4e-0000-4000-8000-000000000000.csv`. A run with many rows is streamed, so a failure partway through ends the connection.",
+        "operationId": "publicExportEvaluationRunResults",
+        "parameters": [
+          {
+            "description": "The project key",
+            "explode": false,
+            "in": "path",
+            "name": "projKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "style": "simple"
+          },
+          {
+            "description": "The evaluation ID",
+            "explode": false,
+            "in": "path",
+            "name": "evaluationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "style": "simple"
+          },
+          {
+            "description": "The evaluation run ID",
+            "explode": false,
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "style": "simple"
+          },
+          {
+            "description": "The export format: `csv` or `jsonl`. Defaults to `csv`.",
+            "explode": true,
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "csv",
+              "enum": [
+                "csv",
+                "jsonl"
+              ],
+              "type": "string"
+            },
+            "style": "form"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-ndjson": {
+                "example": "{\"display_index\": 0, \"status\": \"completed\", \"input\": \"What is 2+2?\", \"expected_output\": \"4\", \"variables\": null, \"metadata\": null, \"generation_output\": \"4\", \"generation_latency_ms\": 812, \"generation_input_tokens\": 14, \"generation_output_tokens\": 3, \"error_code\": null, \"error_message\": null, \"criteria\": [{\"criterion_type\": \"accuracy\", \"verdict\": \"pass\", \"score\": 1.0, \"reason\": \"The answer matches the expected output.\", \"threshold\": 0.8, \"input_tokens\": 120, \"output_tokens\": 40, \"latency_ms\": 950}]}\n",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "example": "display_index,status,input,expected_output,variables,metadata,generation_output,generation_latency_ms,generation_input_tokens,generation_output_tokens,error_code,error_message,accuracy.verdict,accuracy.score,accuracy.reason\n0,completed,What is 2+2?,4,,,4,812,14,3,,,pass,1.0,The answer matches the expected output.\n",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The run results as a CSV or JSONL file",
+            "headers": {
+              "Content-Disposition": {
+                "description": "`attachment`, with the download filename in `filename` and, percent-encoded, in `filename*`.",
+                "example": "attachment; filename=\"My evaluation run 1b2c3d4e-0000-4000-8000-000000000000.csv\"; filename*=UTF-8''My%20evaluation%20run%201b2c3d4e-0000-4000-8000-000000000000.csv",
+                "explode": false,
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationRunExportError"
+                }
+              }
+            },
+            "description": "Invalid format, evaluation ID, or run ID"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationRunExportError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationRunExportError"
+                }
+              }
+            },
+            "description": "The caller cannot view the project, or offline evaluations are not available to the account"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationRunExportError"
+                }
+              }
+            },
+            "description": "Evaluation or run not found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationRunExportError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Export evaluation run results",
         "tags": [
           "AgentControl"
         ]
@@ -45167,6 +45365,10 @@
             "description": "Details about the flags that have been evaluated by the application",
             "$ref": "#/components/schemas/ApplicationFlagCollectionRep"
           },
+          "views": {
+            "description": "The views linked to the application",
+            "$ref": "#/components/schemas/ApplicationViewCollectionRep"
+          },
           "_access": {
             "description": "Details on the allowed and denied actions for this application",
             "$ref": "#/components/schemas/Access"
@@ -45294,6 +45496,52 @@
             "type": "integer",
             "description": "The number of versions for this application",
             "example": 1
+          }
+        }
+      },
+      "ApplicationViewCollectionRep": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "The views linked to the application",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationViewSummaryRep"
+            }
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The number of views linked to the application",
+            "example": 1
+          }
+        }
+      },
+      "ApplicationViewSummaryRep": {
+        "type": "object",
+        "required": [
+          "viewKey",
+          "projectKey"
+        ],
+        "properties": {
+          "viewKey": {
+            "type": "string",
+            "description": "Key of the view",
+            "example": "checkout-view"
+          },
+          "viewName": {
+            "type": "string",
+            "description": "Name of the view",
+            "example": "Checkout view"
+          },
+          "projectKey": {
+            "type": "string",
+            "description": "Key of the project the view belongs to",
+            "example": "default"
+          },
+          "autoLinkEnabled": {
+            "type": "boolean",
+            "description": "Whether observations for the application are automatically linked to the view",
+            "example": false
           }
         }
       },
@@ -48183,7 +48431,7 @@
           },
           "isNumeric": {
             "type": "boolean",
-            "description": "Whether the denominator aggregates a numeric value"
+            "description": "Whether the denominator aggregates a numeric value. Required."
           },
           "dataSource": {
             "description": "Warehouse data source for the denominator events. Omit or use 'launchdarkly-hosted' for SDK-tracked events.",
@@ -48191,7 +48439,7 @@
           },
           "unitAggregationType": {
             "type": "string",
-            "description": "How individual unit values are aggregated. One of: average, sum, count_distinct",
+            "description": "How the denominator's events are aggregated per unit. One of: average, sum, count_distinct. Required.",
             "example": "sum"
           },
           "unitAggregationField": {
@@ -54809,7 +55057,7 @@
           },
           "unitAggregationType": {
             "type": "string",
-            "description": "The method by which multiple unit event values are aggregated",
+            "description": "How events are aggregated per unit. Required for ratio metrics; defaults to average for simple metrics. For either ratio term, set unitAggregationType and isNumeric to Count (sum, false), Count distinct (count_distinct, false; also requires unitAggregationField), Sum (sum, true), or Average (average, true).",
             "example": "average",
             "enum": [
               "average",
@@ -54881,7 +55129,6 @@
             "description": "For numeric warehouse-native metrics, the column holding the numeric value. Overrides the value column mapped on the data source."
           },
           "denominator": {
-            "description": "For ratio metrics, the denominator event configuration. Only supported for warehouse native custom metrics.",
             "$ref": "#/components/schemas/DenominatorPost"
           }
         }
@@ -56900,6 +57147,25 @@
           },
           "_access": {
             "$ref": "#/components/schemas/Access"
+          }
+        }
+      },
+      "RequestTimeoutErrorRep": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Specific error code encountered",
+            "example": "request_timeout"
+          },
+          "message": {
+            "type": "string",
+            "description": "Description of the error",
+            "example": "Request timed out"
           }
         }
       },
@@ -72836,6 +73102,30 @@
         },
         "type": "object"
       },
+      "EvaluationRunExportError": {
+        "description": "An error from the evaluation run results export.",
+        "example": {
+          "code": "not_found",
+          "message": "Evaluation run not found"
+        },
+        "properties": {
+          "code": {
+            "description": "A machine-readable error code",
+            "example": "not_found",
+            "type": "string"
+          },
+          "message": {
+            "description": "A description of the error",
+            "example": "Evaluation run not found",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
       "AnnouncementResponse": {
         "description": "Announcement response",
         "example": {
@@ -74009,11 +74299,11 @@
               "type": "type"
             }
           },
-          "totalCount": 0,
+          "totalCount": 8,
           "items": [
             {
               "metricsExpanded": {
-                "totalCount": 6,
+                "totalCount": 2,
                 "items": [
                   {
                     "_links": {
@@ -74028,9 +74318,9 @@
                     },
                     "kind": "kind",
                     "description": "description",
-                    "creationDate": 9,
+                    "creationDate": 3,
                     "isActive": true,
-                    "lastSeen": 3,
+                    "lastSeen": 1,
                     "eventKey": "eventKey",
                     "_versionId": "_versionId",
                     "isNumeric": true,
@@ -74053,9 +74343,9 @@
                     },
                     "kind": "kind",
                     "description": "description",
-                    "creationDate": 9,
+                    "creationDate": 3,
                     "isActive": true,
-                    "lastSeen": 3,
+                    "lastSeen": 1,
                     "eventKey": "eventKey",
                     "_versionId": "_versionId",
                     "isNumeric": true,
@@ -74225,10 +74515,10 @@
               "key": "key",
               "updatedAt": 1,
               "resourcesExpanded": {
-                "totalCount": 7,
+                "totalCount": 4,
                 "items": {
                   "flags": {
-                    "totalCount": 5,
+                    "totalCount": 7,
                     "items": [
                       {
                         "archived": true,
@@ -74246,8 +74536,8 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "creationDate": 7,
-                        "_version": 1,
+                        "creationDate": 4,
+                        "_version": 5,
                         "key": "key",
                         "maintainer": {
                           "kind": "member",
@@ -74300,8 +74590,8 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "creationDate": 7,
-                        "_version": 1,
+                        "creationDate": 4,
+                        "_version": 5,
                         "key": "key",
                         "maintainer": {
                           "kind": "member",
@@ -74341,11 +74631,11 @@
                     ]
                   },
                   "segments": {
-                    "totalCount": 6,
+                    "totalCount": 0,
                     "items": [
                       {
-                        "generation": 6,
-                        "lastModifiedDate": 9,
+                        "generation": 9,
+                        "lastModifiedDate": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -74357,8 +74647,8 @@
                           }
                         },
                         "description": "description",
-                        "creationDate": 5,
-                        "version": 9,
+                        "creationDate": 9,
+                        "version": 8,
                         "environmentKey": "environmentKey",
                         "tags": [
                           "tags",
@@ -74371,8 +74661,8 @@
                         "key": "key"
                       },
                       {
-                        "generation": 6,
-                        "lastModifiedDate": 9,
+                        "generation": 9,
+                        "lastModifiedDate": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -74384,8 +74674,8 @@
                           }
                         },
                         "description": "description",
-                        "creationDate": 5,
-                        "version": 9,
+                        "creationDate": 9,
+                        "version": 8,
                         "environmentKey": "environmentKey",
                         "tags": [
                           "tags",
@@ -74402,9 +74692,9 @@
                 }
               },
               "resourceSummary": {
-                "flagCount": 4,
-                "totalCount": 1,
-                "segmentCount": 7
+                "flagCount": 7,
+                "totalCount": 7,
+                "segmentCount": 1
               },
               "version": 0,
               "tags": [
@@ -74449,7 +74739,7 @@
                 "totalCount": 6,
                 "items": [
                   {
-                    "createdAt": 2,
+                    "createdAt": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -74462,17 +74752,17 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "version": 1,
+                    "version": 6,
                     "key": "key",
                     "flagKey": "flagKey",
                     "tags": [
                       "tags",
                       "tags"
                     ],
-                    "updatedAt": 6
+                    "updatedAt": 5
                   },
                   {
-                    "createdAt": 2,
+                    "createdAt": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -74485,23 +74775,23 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "version": 1,
+                    "version": 6,
                     "key": "key",
                     "flagKey": "flagKey",
                     "tags": [
                       "tags",
                       "tags"
                     ],
-                    "updatedAt": 6
+                    "updatedAt": 5
                   }
                 ]
               },
               "segmentsExpanded": {
-                "totalCount": 8,
+                "totalCount": 6,
                 "items": [
                   {
-                    "generation": 6,
-                    "lastModifiedDate": 9,
+                    "generation": 9,
+                    "lastModifiedDate": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -74513,8 +74803,8 @@
                       }
                     },
                     "description": "description",
-                    "creationDate": 5,
-                    "version": 9,
+                    "creationDate": 9,
+                    "version": 8,
                     "environmentKey": "environmentKey",
                     "tags": [
                       "tags",
@@ -74527,8 +74817,8 @@
                     "key": "key"
                   },
                   {
-                    "generation": 6,
-                    "lastModifiedDate": 9,
+                    "generation": 9,
+                    "lastModifiedDate": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -74540,8 +74830,8 @@
                       }
                     },
                     "description": "description",
-                    "creationDate": 5,
-                    "version": 9,
+                    "creationDate": 9,
+                    "version": 8,
                     "environmentKey": "environmentKey",
                     "tags": [
                       "tags",
@@ -74558,7 +74848,7 @@
               "_affectsSdkPayload": true,
               "projectId": "projectId",
               "flagsExpanded": {
-                "totalCount": 4,
+                "totalCount": 9,
                 "items": [
                   {
                     "archived": true,
@@ -74576,8 +74866,8 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "creationDate": 7,
-                    "_version": 1,
+                    "creationDate": 4,
+                    "_version": 5,
                     "key": "key",
                     "maintainer": {
                       "kind": "member",
@@ -74630,8 +74920,8 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "creationDate": 7,
-                    "_version": 1,
+                    "creationDate": 4,
+                    "_version": 5,
                     "key": "key",
                     "maintainer": {
                       "kind": "member",
@@ -74673,7 +74963,7 @@
             },
             {
               "metricsExpanded": {
-                "totalCount": 6,
+                "totalCount": 2,
                 "items": [
                   {
                     "_links": {
@@ -74688,9 +74978,9 @@
                     },
                     "kind": "kind",
                     "description": "description",
-                    "creationDate": 9,
+                    "creationDate": 3,
                     "isActive": true,
-                    "lastSeen": 3,
+                    "lastSeen": 1,
                     "eventKey": "eventKey",
                     "_versionId": "_versionId",
                     "isNumeric": true,
@@ -74713,9 +75003,9 @@
                     },
                     "kind": "kind",
                     "description": "description",
-                    "creationDate": 9,
+                    "creationDate": 3,
                     "isActive": true,
-                    "lastSeen": 3,
+                    "lastSeen": 1,
                     "eventKey": "eventKey",
                     "_versionId": "_versionId",
                     "isNumeric": true,
@@ -74885,10 +75175,10 @@
               "key": "key",
               "updatedAt": 1,
               "resourcesExpanded": {
-                "totalCount": 7,
+                "totalCount": 4,
                 "items": {
                   "flags": {
-                    "totalCount": 5,
+                    "totalCount": 7,
                     "items": [
                       {
                         "archived": true,
@@ -74906,8 +75196,8 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "creationDate": 7,
-                        "_version": 1,
+                        "creationDate": 4,
+                        "_version": 5,
                         "key": "key",
                         "maintainer": {
                           "kind": "member",
@@ -74960,8 +75250,8 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "creationDate": 7,
-                        "_version": 1,
+                        "creationDate": 4,
+                        "_version": 5,
                         "key": "key",
                         "maintainer": {
                           "kind": "member",
@@ -75001,11 +75291,11 @@
                     ]
                   },
                   "segments": {
-                    "totalCount": 6,
+                    "totalCount": 0,
                     "items": [
                       {
-                        "generation": 6,
-                        "lastModifiedDate": 9,
+                        "generation": 9,
+                        "lastModifiedDate": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -75017,8 +75307,8 @@
                           }
                         },
                         "description": "description",
-                        "creationDate": 5,
-                        "version": 9,
+                        "creationDate": 9,
+                        "version": 8,
                         "environmentKey": "environmentKey",
                         "tags": [
                           "tags",
@@ -75031,8 +75321,8 @@
                         "key": "key"
                       },
                       {
-                        "generation": 6,
-                        "lastModifiedDate": 9,
+                        "generation": 9,
+                        "lastModifiedDate": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -75044,8 +75334,8 @@
                           }
                         },
                         "description": "description",
-                        "creationDate": 5,
-                        "version": 9,
+                        "creationDate": 9,
+                        "version": 8,
                         "environmentKey": "environmentKey",
                         "tags": [
                           "tags",
@@ -75062,9 +75352,9 @@
                 }
               },
               "resourceSummary": {
-                "flagCount": 4,
-                "totalCount": 1,
-                "segmentCount": 7
+                "flagCount": 7,
+                "totalCount": 7,
+                "segmentCount": 1
               },
               "version": 0,
               "tags": [
@@ -75109,7 +75399,7 @@
                 "totalCount": 6,
                 "items": [
                   {
-                    "createdAt": 2,
+                    "createdAt": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -75122,17 +75412,17 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "version": 1,
+                    "version": 6,
                     "key": "key",
                     "flagKey": "flagKey",
                     "tags": [
                       "tags",
                       "tags"
                     ],
-                    "updatedAt": 6
+                    "updatedAt": 5
                   },
                   {
-                    "createdAt": 2,
+                    "createdAt": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -75145,23 +75435,23 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "version": 1,
+                    "version": 6,
                     "key": "key",
                     "flagKey": "flagKey",
                     "tags": [
                       "tags",
                       "tags"
                     ],
-                    "updatedAt": 6
+                    "updatedAt": 5
                   }
                 ]
               },
               "segmentsExpanded": {
-                "totalCount": 8,
+                "totalCount": 6,
                 "items": [
                   {
-                    "generation": 6,
-                    "lastModifiedDate": 9,
+                    "generation": 9,
+                    "lastModifiedDate": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -75173,8 +75463,8 @@
                       }
                     },
                     "description": "description",
-                    "creationDate": 5,
-                    "version": 9,
+                    "creationDate": 9,
+                    "version": 8,
                     "environmentKey": "environmentKey",
                     "tags": [
                       "tags",
@@ -75187,8 +75477,8 @@
                     "key": "key"
                   },
                   {
-                    "generation": 6,
-                    "lastModifiedDate": 9,
+                    "generation": 9,
+                    "lastModifiedDate": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -75200,8 +75490,8 @@
                       }
                     },
                     "description": "description",
-                    "creationDate": 5,
-                    "version": 9,
+                    "creationDate": 9,
+                    "version": 8,
                     "environmentKey": "environmentKey",
                     "tags": [
                       "tags",
@@ -75218,7 +75508,7 @@
               "_affectsSdkPayload": true,
               "projectId": "projectId",
               "flagsExpanded": {
-                "totalCount": 4,
+                "totalCount": 9,
                 "items": [
                   {
                     "archived": true,
@@ -75236,8 +75526,8 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "creationDate": 7,
-                    "_version": 1,
+                    "creationDate": 4,
+                    "_version": 5,
                     "key": "key",
                     "maintainer": {
                       "kind": "member",
@@ -75290,8 +75580,8 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "creationDate": 7,
-                    "_version": 1,
+                    "creationDate": 4,
+                    "_version": 5,
                     "key": "key",
                     "maintainer": {
                       "kind": "member",
@@ -75356,7 +75646,7 @@
       "View": {
         "example": {
           "metricsExpanded": {
-            "totalCount": 6,
+            "totalCount": 2,
             "items": [
               {
                 "_links": {
@@ -75371,9 +75661,9 @@
                 },
                 "kind": "kind",
                 "description": "description",
-                "creationDate": 9,
+                "creationDate": 3,
                 "isActive": true,
-                "lastSeen": 3,
+                "lastSeen": 1,
                 "eventKey": "eventKey",
                 "_versionId": "_versionId",
                 "isNumeric": true,
@@ -75396,9 +75686,9 @@
                 },
                 "kind": "kind",
                 "description": "description",
-                "creationDate": 9,
+                "creationDate": 3,
                 "isActive": true,
-                "lastSeen": 3,
+                "lastSeen": 1,
                 "eventKey": "eventKey",
                 "_versionId": "_versionId",
                 "isNumeric": true,
@@ -75568,10 +75858,10 @@
           "key": "key",
           "updatedAt": 1,
           "resourcesExpanded": {
-            "totalCount": 7,
+            "totalCount": 4,
             "items": {
               "flags": {
-                "totalCount": 5,
+                "totalCount": 7,
                 "items": [
                   {
                     "archived": true,
@@ -75589,8 +75879,8 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "creationDate": 7,
-                    "_version": 1,
+                    "creationDate": 4,
+                    "_version": 5,
                     "key": "key",
                     "maintainer": {
                       "kind": "member",
@@ -75643,8 +75933,8 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "creationDate": 7,
-                    "_version": 1,
+                    "creationDate": 4,
+                    "_version": 5,
                     "key": "key",
                     "maintainer": {
                       "kind": "member",
@@ -75684,11 +75974,11 @@
                 ]
               },
               "segments": {
-                "totalCount": 6,
+                "totalCount": 0,
                 "items": [
                   {
-                    "generation": 6,
-                    "lastModifiedDate": 9,
+                    "generation": 9,
+                    "lastModifiedDate": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -75700,8 +75990,8 @@
                       }
                     },
                     "description": "description",
-                    "creationDate": 5,
-                    "version": 9,
+                    "creationDate": 9,
+                    "version": 8,
                     "environmentKey": "environmentKey",
                     "tags": [
                       "tags",
@@ -75714,8 +76004,8 @@
                     "key": "key"
                   },
                   {
-                    "generation": 6,
-                    "lastModifiedDate": 9,
+                    "generation": 9,
+                    "lastModifiedDate": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -75727,8 +76017,8 @@
                       }
                     },
                     "description": "description",
-                    "creationDate": 5,
-                    "version": 9,
+                    "creationDate": 9,
+                    "version": 8,
                     "environmentKey": "environmentKey",
                     "tags": [
                       "tags",
@@ -75745,9 +76035,9 @@
             }
           },
           "resourceSummary": {
-            "flagCount": 4,
-            "totalCount": 1,
-            "segmentCount": 7
+            "flagCount": 7,
+            "totalCount": 7,
+            "segmentCount": 1
           },
           "version": 0,
           "tags": [
@@ -75792,7 +76082,7 @@
             "totalCount": 6,
             "items": [
               {
-                "createdAt": 2,
+                "createdAt": 6,
                 "_links": {
                   "parent": {
                     "href": "href",
@@ -75805,17 +76095,17 @@
                 },
                 "name": "name",
                 "description": "description",
-                "version": 1,
+                "version": 6,
                 "key": "key",
                 "flagKey": "flagKey",
                 "tags": [
                   "tags",
                   "tags"
                 ],
-                "updatedAt": 6
+                "updatedAt": 5
               },
               {
-                "createdAt": 2,
+                "createdAt": 6,
                 "_links": {
                   "parent": {
                     "href": "href",
@@ -75828,23 +76118,23 @@
                 },
                 "name": "name",
                 "description": "description",
-                "version": 1,
+                "version": 6,
                 "key": "key",
                 "flagKey": "flagKey",
                 "tags": [
                   "tags",
                   "tags"
                 ],
-                "updatedAt": 6
+                "updatedAt": 5
               }
             ]
           },
           "segmentsExpanded": {
-            "totalCount": 8,
+            "totalCount": 6,
             "items": [
               {
-                "generation": 6,
-                "lastModifiedDate": 9,
+                "generation": 9,
+                "lastModifiedDate": 6,
                 "_links": {
                   "parent": {
                     "href": "href",
@@ -75856,8 +76146,8 @@
                   }
                 },
                 "description": "description",
-                "creationDate": 5,
-                "version": 9,
+                "creationDate": 9,
+                "version": 8,
                 "environmentKey": "environmentKey",
                 "tags": [
                   "tags",
@@ -75870,8 +76160,8 @@
                 "key": "key"
               },
               {
-                "generation": 6,
-                "lastModifiedDate": 9,
+                "generation": 9,
+                "lastModifiedDate": 6,
                 "_links": {
                   "parent": {
                     "href": "href",
@@ -75883,8 +76173,8 @@
                   }
                 },
                 "description": "description",
-                "creationDate": 5,
-                "version": 9,
+                "creationDate": 9,
+                "version": 8,
                 "environmentKey": "environmentKey",
                 "tags": [
                   "tags",
@@ -75901,7 +76191,7 @@
           "_affectsSdkPayload": true,
           "projectId": "projectId",
           "flagsExpanded": {
-            "totalCount": 4,
+            "totalCount": 9,
             "items": [
               {
                 "archived": true,
@@ -75919,8 +76209,8 @@
                 },
                 "name": "name",
                 "description": "description",
-                "creationDate": 7,
-                "_version": 1,
+                "creationDate": 4,
+                "_version": 5,
                 "key": "key",
                 "maintainer": {
                   "kind": "member",
@@ -75973,8 +76263,8 @@
                 },
                 "name": "name",
                 "description": "description",
-                "creationDate": 7,
-                "_version": 1,
+                "creationDate": 4,
+                "_version": 5,
                 "key": "key",
                 "maintainer": {
                   "kind": "member",
@@ -76360,7 +76650,7 @@
               "resourceDetails": {
                 "view": {
                   "metricsExpanded": {
-                    "totalCount": 6,
+                    "totalCount": 2,
                     "items": [
                       {
                         "_links": {
@@ -76375,9 +76665,9 @@
                         },
                         "kind": "kind",
                         "description": "description",
-                        "creationDate": 9,
+                        "creationDate": 3,
                         "isActive": true,
-                        "lastSeen": 3,
+                        "lastSeen": 1,
                         "eventKey": "eventKey",
                         "_versionId": "_versionId",
                         "isNumeric": true,
@@ -76400,9 +76690,9 @@
                         },
                         "kind": "kind",
                         "description": "description",
-                        "creationDate": 9,
+                        "creationDate": 3,
                         "isActive": true,
-                        "lastSeen": 3,
+                        "lastSeen": 1,
                         "eventKey": "eventKey",
                         "_versionId": "_versionId",
                         "isNumeric": true,
@@ -76572,10 +76862,10 @@
                   "key": "key",
                   "updatedAt": 1,
                   "resourcesExpanded": {
-                    "totalCount": 7,
+                    "totalCount": 4,
                     "items": {
                       "flags": {
-                        "totalCount": 5,
+                        "totalCount": 7,
                         "items": [
                           {
                             "archived": true,
@@ -76593,8 +76883,8 @@
                             },
                             "name": "name",
                             "description": "description",
-                            "creationDate": 7,
-                            "_version": 1,
+                            "creationDate": 4,
+                            "_version": 5,
                             "key": "key",
                             "maintainer": {
                               "kind": "member",
@@ -76647,8 +76937,8 @@
                             },
                             "name": "name",
                             "description": "description",
-                            "creationDate": 7,
-                            "_version": 1,
+                            "creationDate": 4,
+                            "_version": 5,
                             "key": "key",
                             "maintainer": {
                               "kind": "member",
@@ -76688,11 +76978,11 @@
                         ]
                       },
                       "segments": {
-                        "totalCount": 6,
+                        "totalCount": 0,
                         "items": [
                           {
-                            "generation": 6,
-                            "lastModifiedDate": 9,
+                            "generation": 9,
+                            "lastModifiedDate": 6,
                             "_links": {
                               "parent": {
                                 "href": "href",
@@ -76704,8 +76994,8 @@
                               }
                             },
                             "description": "description",
-                            "creationDate": 5,
-                            "version": 9,
+                            "creationDate": 9,
+                            "version": 8,
                             "environmentKey": "environmentKey",
                             "tags": [
                               "tags",
@@ -76718,8 +77008,8 @@
                             "key": "key"
                           },
                           {
-                            "generation": 6,
-                            "lastModifiedDate": 9,
+                            "generation": 9,
+                            "lastModifiedDate": 6,
                             "_links": {
                               "parent": {
                                 "href": "href",
@@ -76731,8 +77021,8 @@
                               }
                             },
                             "description": "description",
-                            "creationDate": 5,
-                            "version": 9,
+                            "creationDate": 9,
+                            "version": 8,
                             "environmentKey": "environmentKey",
                             "tags": [
                               "tags",
@@ -76749,9 +77039,9 @@
                     }
                   },
                   "resourceSummary": {
-                    "flagCount": 4,
-                    "totalCount": 1,
-                    "segmentCount": 7
+                    "flagCount": 7,
+                    "totalCount": 7,
+                    "segmentCount": 1
                   },
                   "version": 0,
                   "tags": [
@@ -76796,7 +77086,7 @@
                     "totalCount": 6,
                     "items": [
                       {
-                        "createdAt": 2,
+                        "createdAt": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -76809,17 +77099,17 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "version": 1,
+                        "version": 6,
                         "key": "key",
                         "flagKey": "flagKey",
                         "tags": [
                           "tags",
                           "tags"
                         ],
-                        "updatedAt": 6
+                        "updatedAt": 5
                       },
                       {
-                        "createdAt": 2,
+                        "createdAt": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -76832,23 +77122,23 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "version": 1,
+                        "version": 6,
                         "key": "key",
                         "flagKey": "flagKey",
                         "tags": [
                           "tags",
                           "tags"
                         ],
-                        "updatedAt": 6
+                        "updatedAt": 5
                       }
                     ]
                   },
                   "segmentsExpanded": {
-                    "totalCount": 8,
+                    "totalCount": 6,
                     "items": [
                       {
-                        "generation": 6,
-                        "lastModifiedDate": 9,
+                        "generation": 9,
+                        "lastModifiedDate": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -76860,8 +77150,8 @@
                           }
                         },
                         "description": "description",
-                        "creationDate": 5,
-                        "version": 9,
+                        "creationDate": 9,
+                        "version": 8,
                         "environmentKey": "environmentKey",
                         "tags": [
                           "tags",
@@ -76874,8 +77164,8 @@
                         "key": "key"
                       },
                       {
-                        "generation": 6,
-                        "lastModifiedDate": 9,
+                        "generation": 9,
+                        "lastModifiedDate": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -76887,8 +77177,8 @@
                           }
                         },
                         "description": "description",
-                        "creationDate": 5,
-                        "version": 9,
+                        "creationDate": 9,
+                        "version": 8,
                         "environmentKey": "environmentKey",
                         "tags": [
                           "tags",
@@ -76905,7 +77195,7 @@
                   "_affectsSdkPayload": true,
                   "projectId": "projectId",
                   "flagsExpanded": {
-                    "totalCount": 4,
+                    "totalCount": 9,
                     "items": [
                       {
                         "archived": true,
@@ -76923,8 +77213,8 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "creationDate": 7,
-                        "_version": 1,
+                        "creationDate": 4,
+                        "_version": 5,
                         "key": "key",
                         "maintainer": {
                           "kind": "member",
@@ -76977,8 +77267,8 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "creationDate": 7,
-                        "_version": 1,
+                        "creationDate": 4,
+                        "_version": 5,
                         "key": "key",
                         "maintainer": {
                           "kind": "member",
@@ -77034,8 +77324,8 @@
                   },
                   "name": "name",
                   "description": "description",
-                  "creationDate": 7,
-                  "_version": 1,
+                  "creationDate": 4,
+                  "_version": 5,
                   "key": "key",
                   "maintainer": {
                     "kind": "member",
@@ -77085,9 +77375,9 @@
                   },
                   "kind": "kind",
                   "description": "description",
-                  "creationDate": 9,
+                  "creationDate": 3,
                   "isActive": true,
-                  "lastSeen": 3,
+                  "lastSeen": 1,
                   "eventKey": "eventKey",
                   "_versionId": "_versionId",
                   "isNumeric": true,
@@ -77098,8 +77388,8 @@
                   "key": "key"
                 },
                 "segment": {
-                  "generation": 6,
-                  "lastModifiedDate": 9,
+                  "generation": 9,
+                  "lastModifiedDate": 6,
                   "_links": {
                     "parent": {
                       "href": "href",
@@ -77111,8 +77401,8 @@
                     }
                   },
                   "description": "description",
-                  "creationDate": 5,
-                  "version": 9,
+                  "creationDate": 9,
+                  "version": 8,
                   "environmentKey": "environmentKey",
                   "tags": [
                     "tags",
@@ -77125,7 +77415,7 @@
                   "key": "key"
                 },
                 "aiConfig": {
-                  "createdAt": 2,
+                  "createdAt": 6,
                   "_links": {
                     "parent": {
                       "href": "href",
@@ -77138,14 +77428,14 @@
                   },
                   "name": "name",
                   "description": "description",
-                  "version": 1,
+                  "version": 6,
                   "key": "key",
                   "flagKey": "flagKey",
                   "tags": [
                     "tags",
                     "tags"
                   ],
-                  "updatedAt": 6
+                  "updatedAt": 5
                 }
               },
               "linkedAt": 1,
@@ -77168,7 +77458,7 @@
               "resourceDetails": {
                 "view": {
                   "metricsExpanded": {
-                    "totalCount": 6,
+                    "totalCount": 2,
                     "items": [
                       {
                         "_links": {
@@ -77183,9 +77473,9 @@
                         },
                         "kind": "kind",
                         "description": "description",
-                        "creationDate": 9,
+                        "creationDate": 3,
                         "isActive": true,
-                        "lastSeen": 3,
+                        "lastSeen": 1,
                         "eventKey": "eventKey",
                         "_versionId": "_versionId",
                         "isNumeric": true,
@@ -77208,9 +77498,9 @@
                         },
                         "kind": "kind",
                         "description": "description",
-                        "creationDate": 9,
+                        "creationDate": 3,
                         "isActive": true,
-                        "lastSeen": 3,
+                        "lastSeen": 1,
                         "eventKey": "eventKey",
                         "_versionId": "_versionId",
                         "isNumeric": true,
@@ -77380,10 +77670,10 @@
                   "key": "key",
                   "updatedAt": 1,
                   "resourcesExpanded": {
-                    "totalCount": 7,
+                    "totalCount": 4,
                     "items": {
                       "flags": {
-                        "totalCount": 5,
+                        "totalCount": 7,
                         "items": [
                           {
                             "archived": true,
@@ -77401,8 +77691,8 @@
                             },
                             "name": "name",
                             "description": "description",
-                            "creationDate": 7,
-                            "_version": 1,
+                            "creationDate": 4,
+                            "_version": 5,
                             "key": "key",
                             "maintainer": {
                               "kind": "member",
@@ -77455,8 +77745,8 @@
                             },
                             "name": "name",
                             "description": "description",
-                            "creationDate": 7,
-                            "_version": 1,
+                            "creationDate": 4,
+                            "_version": 5,
                             "key": "key",
                             "maintainer": {
                               "kind": "member",
@@ -77496,11 +77786,11 @@
                         ]
                       },
                       "segments": {
-                        "totalCount": 6,
+                        "totalCount": 0,
                         "items": [
                           {
-                            "generation": 6,
-                            "lastModifiedDate": 9,
+                            "generation": 9,
+                            "lastModifiedDate": 6,
                             "_links": {
                               "parent": {
                                 "href": "href",
@@ -77512,8 +77802,8 @@
                               }
                             },
                             "description": "description",
-                            "creationDate": 5,
-                            "version": 9,
+                            "creationDate": 9,
+                            "version": 8,
                             "environmentKey": "environmentKey",
                             "tags": [
                               "tags",
@@ -77526,8 +77816,8 @@
                             "key": "key"
                           },
                           {
-                            "generation": 6,
-                            "lastModifiedDate": 9,
+                            "generation": 9,
+                            "lastModifiedDate": 6,
                             "_links": {
                               "parent": {
                                 "href": "href",
@@ -77539,8 +77829,8 @@
                               }
                             },
                             "description": "description",
-                            "creationDate": 5,
-                            "version": 9,
+                            "creationDate": 9,
+                            "version": 8,
                             "environmentKey": "environmentKey",
                             "tags": [
                               "tags",
@@ -77557,9 +77847,9 @@
                     }
                   },
                   "resourceSummary": {
-                    "flagCount": 4,
-                    "totalCount": 1,
-                    "segmentCount": 7
+                    "flagCount": 7,
+                    "totalCount": 7,
+                    "segmentCount": 1
                   },
                   "version": 0,
                   "tags": [
@@ -77604,7 +77894,7 @@
                     "totalCount": 6,
                     "items": [
                       {
-                        "createdAt": 2,
+                        "createdAt": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -77617,17 +77907,17 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "version": 1,
+                        "version": 6,
                         "key": "key",
                         "flagKey": "flagKey",
                         "tags": [
                           "tags",
                           "tags"
                         ],
-                        "updatedAt": 6
+                        "updatedAt": 5
                       },
                       {
-                        "createdAt": 2,
+                        "createdAt": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -77640,23 +77930,23 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "version": 1,
+                        "version": 6,
                         "key": "key",
                         "flagKey": "flagKey",
                         "tags": [
                           "tags",
                           "tags"
                         ],
-                        "updatedAt": 6
+                        "updatedAt": 5
                       }
                     ]
                   },
                   "segmentsExpanded": {
-                    "totalCount": 8,
+                    "totalCount": 6,
                     "items": [
                       {
-                        "generation": 6,
-                        "lastModifiedDate": 9,
+                        "generation": 9,
+                        "lastModifiedDate": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -77668,8 +77958,8 @@
                           }
                         },
                         "description": "description",
-                        "creationDate": 5,
-                        "version": 9,
+                        "creationDate": 9,
+                        "version": 8,
                         "environmentKey": "environmentKey",
                         "tags": [
                           "tags",
@@ -77682,8 +77972,8 @@
                         "key": "key"
                       },
                       {
-                        "generation": 6,
-                        "lastModifiedDate": 9,
+                        "generation": 9,
+                        "lastModifiedDate": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -77695,8 +77985,8 @@
                           }
                         },
                         "description": "description",
-                        "creationDate": 5,
-                        "version": 9,
+                        "creationDate": 9,
+                        "version": 8,
                         "environmentKey": "environmentKey",
                         "tags": [
                           "tags",
@@ -77713,7 +78003,7 @@
                   "_affectsSdkPayload": true,
                   "projectId": "projectId",
                   "flagsExpanded": {
-                    "totalCount": 4,
+                    "totalCount": 9,
                     "items": [
                       {
                         "archived": true,
@@ -77731,8 +78021,8 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "creationDate": 7,
-                        "_version": 1,
+                        "creationDate": 4,
+                        "_version": 5,
                         "key": "key",
                         "maintainer": {
                           "kind": "member",
@@ -77785,8 +78075,8 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "creationDate": 7,
-                        "_version": 1,
+                        "creationDate": 4,
+                        "_version": 5,
                         "key": "key",
                         "maintainer": {
                           "kind": "member",
@@ -77842,8 +78132,8 @@
                   },
                   "name": "name",
                   "description": "description",
-                  "creationDate": 7,
-                  "_version": 1,
+                  "creationDate": 4,
+                  "_version": 5,
                   "key": "key",
                   "maintainer": {
                     "kind": "member",
@@ -77893,9 +78183,9 @@
                   },
                   "kind": "kind",
                   "description": "description",
-                  "creationDate": 9,
+                  "creationDate": 3,
                   "isActive": true,
-                  "lastSeen": 3,
+                  "lastSeen": 1,
                   "eventKey": "eventKey",
                   "_versionId": "_versionId",
                   "isNumeric": true,
@@ -77906,8 +78196,8 @@
                   "key": "key"
                 },
                 "segment": {
-                  "generation": 6,
-                  "lastModifiedDate": 9,
+                  "generation": 9,
+                  "lastModifiedDate": 6,
                   "_links": {
                     "parent": {
                       "href": "href",
@@ -77919,8 +78209,8 @@
                     }
                   },
                   "description": "description",
-                  "creationDate": 5,
-                  "version": 9,
+                  "creationDate": 9,
+                  "version": 8,
                   "environmentKey": "environmentKey",
                   "tags": [
                     "tags",
@@ -77933,7 +78223,7 @@
                   "key": "key"
                 },
                 "aiConfig": {
-                  "createdAt": 2,
+                  "createdAt": 6,
                   "_links": {
                     "parent": {
                       "href": "href",
@@ -77946,14 +78236,14 @@
                   },
                   "name": "name",
                   "description": "description",
-                  "version": 1,
+                  "version": 6,
                   "key": "key",
                   "flagKey": "flagKey",
                   "tags": [
                     "tags",
                     "tags"
                   ],
-                  "updatedAt": 6
+                  "updatedAt": 5
                 }
               },
               "linkedAt": 1,
@@ -77999,7 +78289,7 @@
           "resourceDetails": {
             "view": {
               "metricsExpanded": {
-                "totalCount": 6,
+                "totalCount": 2,
                 "items": [
                   {
                     "_links": {
@@ -78014,9 +78304,9 @@
                     },
                     "kind": "kind",
                     "description": "description",
-                    "creationDate": 9,
+                    "creationDate": 3,
                     "isActive": true,
-                    "lastSeen": 3,
+                    "lastSeen": 1,
                     "eventKey": "eventKey",
                     "_versionId": "_versionId",
                     "isNumeric": true,
@@ -78039,9 +78329,9 @@
                     },
                     "kind": "kind",
                     "description": "description",
-                    "creationDate": 9,
+                    "creationDate": 3,
                     "isActive": true,
-                    "lastSeen": 3,
+                    "lastSeen": 1,
                     "eventKey": "eventKey",
                     "_versionId": "_versionId",
                     "isNumeric": true,
@@ -78211,10 +78501,10 @@
               "key": "key",
               "updatedAt": 1,
               "resourcesExpanded": {
-                "totalCount": 7,
+                "totalCount": 4,
                 "items": {
                   "flags": {
-                    "totalCount": 5,
+                    "totalCount": 7,
                     "items": [
                       {
                         "archived": true,
@@ -78232,8 +78522,8 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "creationDate": 7,
-                        "_version": 1,
+                        "creationDate": 4,
+                        "_version": 5,
                         "key": "key",
                         "maintainer": {
                           "kind": "member",
@@ -78286,8 +78576,8 @@
                         },
                         "name": "name",
                         "description": "description",
-                        "creationDate": 7,
-                        "_version": 1,
+                        "creationDate": 4,
+                        "_version": 5,
                         "key": "key",
                         "maintainer": {
                           "kind": "member",
@@ -78327,11 +78617,11 @@
                     ]
                   },
                   "segments": {
-                    "totalCount": 6,
+                    "totalCount": 0,
                     "items": [
                       {
-                        "generation": 6,
-                        "lastModifiedDate": 9,
+                        "generation": 9,
+                        "lastModifiedDate": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -78343,8 +78633,8 @@
                           }
                         },
                         "description": "description",
-                        "creationDate": 5,
-                        "version": 9,
+                        "creationDate": 9,
+                        "version": 8,
                         "environmentKey": "environmentKey",
                         "tags": [
                           "tags",
@@ -78357,8 +78647,8 @@
                         "key": "key"
                       },
                       {
-                        "generation": 6,
-                        "lastModifiedDate": 9,
+                        "generation": 9,
+                        "lastModifiedDate": 6,
                         "_links": {
                           "parent": {
                             "href": "href",
@@ -78370,8 +78660,8 @@
                           }
                         },
                         "description": "description",
-                        "creationDate": 5,
-                        "version": 9,
+                        "creationDate": 9,
+                        "version": 8,
                         "environmentKey": "environmentKey",
                         "tags": [
                           "tags",
@@ -78388,9 +78678,9 @@
                 }
               },
               "resourceSummary": {
-                "flagCount": 4,
-                "totalCount": 1,
-                "segmentCount": 7
+                "flagCount": 7,
+                "totalCount": 7,
+                "segmentCount": 1
               },
               "version": 0,
               "tags": [
@@ -78435,7 +78725,7 @@
                 "totalCount": 6,
                 "items": [
                   {
-                    "createdAt": 2,
+                    "createdAt": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -78448,17 +78738,17 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "version": 1,
+                    "version": 6,
                     "key": "key",
                     "flagKey": "flagKey",
                     "tags": [
                       "tags",
                       "tags"
                     ],
-                    "updatedAt": 6
+                    "updatedAt": 5
                   },
                   {
-                    "createdAt": 2,
+                    "createdAt": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -78471,23 +78761,23 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "version": 1,
+                    "version": 6,
                     "key": "key",
                     "flagKey": "flagKey",
                     "tags": [
                       "tags",
                       "tags"
                     ],
-                    "updatedAt": 6
+                    "updatedAt": 5
                   }
                 ]
               },
               "segmentsExpanded": {
-                "totalCount": 8,
+                "totalCount": 6,
                 "items": [
                   {
-                    "generation": 6,
-                    "lastModifiedDate": 9,
+                    "generation": 9,
+                    "lastModifiedDate": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -78499,8 +78789,8 @@
                       }
                     },
                     "description": "description",
-                    "creationDate": 5,
-                    "version": 9,
+                    "creationDate": 9,
+                    "version": 8,
                     "environmentKey": "environmentKey",
                     "tags": [
                       "tags",
@@ -78513,8 +78803,8 @@
                     "key": "key"
                   },
                   {
-                    "generation": 6,
-                    "lastModifiedDate": 9,
+                    "generation": 9,
+                    "lastModifiedDate": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -78526,8 +78816,8 @@
                       }
                     },
                     "description": "description",
-                    "creationDate": 5,
-                    "version": 9,
+                    "creationDate": 9,
+                    "version": 8,
                     "environmentKey": "environmentKey",
                     "tags": [
                       "tags",
@@ -78544,7 +78834,7 @@
               "_affectsSdkPayload": true,
               "projectId": "projectId",
               "flagsExpanded": {
-                "totalCount": 4,
+                "totalCount": 9,
                 "items": [
                   {
                     "archived": true,
@@ -78562,8 +78852,8 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "creationDate": 7,
-                    "_version": 1,
+                    "creationDate": 4,
+                    "_version": 5,
                     "key": "key",
                     "maintainer": {
                       "kind": "member",
@@ -78616,8 +78906,8 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "creationDate": 7,
-                    "_version": 1,
+                    "creationDate": 4,
+                    "_version": 5,
                     "key": "key",
                     "maintainer": {
                       "kind": "member",
@@ -78673,8 +78963,8 @@
               },
               "name": "name",
               "description": "description",
-              "creationDate": 7,
-              "_version": 1,
+              "creationDate": 4,
+              "_version": 5,
               "key": "key",
               "maintainer": {
                 "kind": "member",
@@ -78724,9 +79014,9 @@
               },
               "kind": "kind",
               "description": "description",
-              "creationDate": 9,
+              "creationDate": 3,
               "isActive": true,
-              "lastSeen": 3,
+              "lastSeen": 1,
               "eventKey": "eventKey",
               "_versionId": "_versionId",
               "isNumeric": true,
@@ -78737,8 +79027,8 @@
               "key": "key"
             },
             "segment": {
-              "generation": 6,
-              "lastModifiedDate": 9,
+              "generation": 9,
+              "lastModifiedDate": 6,
               "_links": {
                 "parent": {
                   "href": "href",
@@ -78750,8 +79040,8 @@
                 }
               },
               "description": "description",
-              "creationDate": 5,
-              "version": 9,
+              "creationDate": 9,
+              "version": 8,
               "environmentKey": "environmentKey",
               "tags": [
                 "tags",
@@ -78764,7 +79054,7 @@
               "key": "key"
             },
             "aiConfig": {
-              "createdAt": 2,
+              "createdAt": 6,
               "_links": {
                 "parent": {
                   "href": "href",
@@ -78777,14 +79067,14 @@
               },
               "name": "name",
               "description": "description",
-              "version": 1,
+              "version": 6,
               "key": "key",
               "flagKey": "flagKey",
               "tags": [
                 "tags",
                 "tags"
               ],
-              "updatedAt": 6
+              "updatedAt": 5
             }
           },
           "linkedAt": 1,
@@ -78925,7 +79215,7 @@
                 "resourceDetails": {
                   "view": {
                     "metricsExpanded": {
-                      "totalCount": 6,
+                      "totalCount": 2,
                       "items": [
                         {
                           "_links": {
@@ -78940,9 +79230,9 @@
                           },
                           "kind": "kind",
                           "description": "description",
-                          "creationDate": 9,
+                          "creationDate": 3,
                           "isActive": true,
-                          "lastSeen": 3,
+                          "lastSeen": 1,
                           "eventKey": "eventKey",
                           "_versionId": "_versionId",
                           "isNumeric": true,
@@ -78965,9 +79255,9 @@
                           },
                           "kind": "kind",
                           "description": "description",
-                          "creationDate": 9,
+                          "creationDate": 3,
                           "isActive": true,
-                          "lastSeen": 3,
+                          "lastSeen": 1,
                           "eventKey": "eventKey",
                           "_versionId": "_versionId",
                           "isNumeric": true,
@@ -79137,10 +79427,10 @@
                     "key": "key",
                     "updatedAt": 1,
                     "resourcesExpanded": {
-                      "totalCount": 7,
+                      "totalCount": 4,
                       "items": {
                         "flags": {
-                          "totalCount": 5,
+                          "totalCount": 7,
                           "items": [
                             {
                               "archived": true,
@@ -79158,8 +79448,8 @@
                               },
                               "name": "name",
                               "description": "description",
-                              "creationDate": 7,
-                              "_version": 1,
+                              "creationDate": 4,
+                              "_version": 5,
                               "key": "key",
                               "maintainer": {
                                 "kind": "member",
@@ -79212,8 +79502,8 @@
                               },
                               "name": "name",
                               "description": "description",
-                              "creationDate": 7,
-                              "_version": 1,
+                              "creationDate": 4,
+                              "_version": 5,
                               "key": "key",
                               "maintainer": {
                                 "kind": "member",
@@ -79253,11 +79543,11 @@
                           ]
                         },
                         "segments": {
-                          "totalCount": 6,
+                          "totalCount": 0,
                           "items": [
                             {
-                              "generation": 6,
-                              "lastModifiedDate": 9,
+                              "generation": 9,
+                              "lastModifiedDate": 6,
                               "_links": {
                                 "parent": {
                                   "href": "href",
@@ -79269,8 +79559,8 @@
                                 }
                               },
                               "description": "description",
-                              "creationDate": 5,
-                              "version": 9,
+                              "creationDate": 9,
+                              "version": 8,
                               "environmentKey": "environmentKey",
                               "tags": [
                                 "tags",
@@ -79283,8 +79573,8 @@
                               "key": "key"
                             },
                             {
-                              "generation": 6,
-                              "lastModifiedDate": 9,
+                              "generation": 9,
+                              "lastModifiedDate": 6,
                               "_links": {
                                 "parent": {
                                   "href": "href",
@@ -79296,8 +79586,8 @@
                                 }
                               },
                               "description": "description",
-                              "creationDate": 5,
-                              "version": 9,
+                              "creationDate": 9,
+                              "version": 8,
                               "environmentKey": "environmentKey",
                               "tags": [
                                 "tags",
@@ -79314,9 +79604,9 @@
                       }
                     },
                     "resourceSummary": {
-                      "flagCount": 4,
-                      "totalCount": 1,
-                      "segmentCount": 7
+                      "flagCount": 7,
+                      "totalCount": 7,
+                      "segmentCount": 1
                     },
                     "version": 0,
                     "tags": [
@@ -79361,7 +79651,7 @@
                       "totalCount": 6,
                       "items": [
                         {
-                          "createdAt": 2,
+                          "createdAt": 6,
                           "_links": {
                             "parent": {
                               "href": "href",
@@ -79374,17 +79664,17 @@
                           },
                           "name": "name",
                           "description": "description",
-                          "version": 1,
+                          "version": 6,
                           "key": "key",
                           "flagKey": "flagKey",
                           "tags": [
                             "tags",
                             "tags"
                           ],
-                          "updatedAt": 6
+                          "updatedAt": 5
                         },
                         {
-                          "createdAt": 2,
+                          "createdAt": 6,
                           "_links": {
                             "parent": {
                               "href": "href",
@@ -79397,23 +79687,23 @@
                           },
                           "name": "name",
                           "description": "description",
-                          "version": 1,
+                          "version": 6,
                           "key": "key",
                           "flagKey": "flagKey",
                           "tags": [
                             "tags",
                             "tags"
                           ],
-                          "updatedAt": 6
+                          "updatedAt": 5
                         }
                       ]
                     },
                     "segmentsExpanded": {
-                      "totalCount": 8,
+                      "totalCount": 6,
                       "items": [
                         {
-                          "generation": 6,
-                          "lastModifiedDate": 9,
+                          "generation": 9,
+                          "lastModifiedDate": 6,
                           "_links": {
                             "parent": {
                               "href": "href",
@@ -79425,8 +79715,8 @@
                             }
                           },
                           "description": "description",
-                          "creationDate": 5,
-                          "version": 9,
+                          "creationDate": 9,
+                          "version": 8,
                           "environmentKey": "environmentKey",
                           "tags": [
                             "tags",
@@ -79439,8 +79729,8 @@
                           "key": "key"
                         },
                         {
-                          "generation": 6,
-                          "lastModifiedDate": 9,
+                          "generation": 9,
+                          "lastModifiedDate": 6,
                           "_links": {
                             "parent": {
                               "href": "href",
@@ -79452,8 +79742,8 @@
                             }
                           },
                           "description": "description",
-                          "creationDate": 5,
-                          "version": 9,
+                          "creationDate": 9,
+                          "version": 8,
                           "environmentKey": "environmentKey",
                           "tags": [
                             "tags",
@@ -79470,7 +79760,7 @@
                     "_affectsSdkPayload": true,
                     "projectId": "projectId",
                     "flagsExpanded": {
-                      "totalCount": 4,
+                      "totalCount": 9,
                       "items": [
                         {
                           "archived": true,
@@ -79488,8 +79778,8 @@
                           },
                           "name": "name",
                           "description": "description",
-                          "creationDate": 7,
-                          "_version": 1,
+                          "creationDate": 4,
+                          "_version": 5,
                           "key": "key",
                           "maintainer": {
                             "kind": "member",
@@ -79542,8 +79832,8 @@
                           },
                           "name": "name",
                           "description": "description",
-                          "creationDate": 7,
-                          "_version": 1,
+                          "creationDate": 4,
+                          "_version": 5,
                           "key": "key",
                           "maintainer": {
                             "kind": "member",
@@ -79599,8 +79889,8 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "creationDate": 7,
-                    "_version": 1,
+                    "creationDate": 4,
+                    "_version": 5,
                     "key": "key",
                     "maintainer": {
                       "kind": "member",
@@ -79650,9 +79940,9 @@
                     },
                     "kind": "kind",
                     "description": "description",
-                    "creationDate": 9,
+                    "creationDate": 3,
                     "isActive": true,
-                    "lastSeen": 3,
+                    "lastSeen": 1,
                     "eventKey": "eventKey",
                     "_versionId": "_versionId",
                     "isNumeric": true,
@@ -79663,8 +79953,8 @@
                     "key": "key"
                   },
                   "segment": {
-                    "generation": 6,
-                    "lastModifiedDate": 9,
+                    "generation": 9,
+                    "lastModifiedDate": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -79676,8 +79966,8 @@
                       }
                     },
                     "description": "description",
-                    "creationDate": 5,
-                    "version": 9,
+                    "creationDate": 9,
+                    "version": 8,
                     "environmentKey": "environmentKey",
                     "tags": [
                       "tags",
@@ -79690,7 +79980,7 @@
                     "key": "key"
                   },
                   "aiConfig": {
-                    "createdAt": 2,
+                    "createdAt": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -79703,14 +79993,14 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "version": 1,
+                    "version": 6,
                     "key": "key",
                     "flagKey": "flagKey",
                     "tags": [
                       "tags",
                       "tags"
                     ],
-                    "updatedAt": 6
+                    "updatedAt": 5
                   }
                 },
                 "linkedAt": 1,
@@ -79733,7 +80023,7 @@
                 "resourceDetails": {
                   "view": {
                     "metricsExpanded": {
-                      "totalCount": 6,
+                      "totalCount": 2,
                       "items": [
                         {
                           "_links": {
@@ -79748,9 +80038,9 @@
                           },
                           "kind": "kind",
                           "description": "description",
-                          "creationDate": 9,
+                          "creationDate": 3,
                           "isActive": true,
-                          "lastSeen": 3,
+                          "lastSeen": 1,
                           "eventKey": "eventKey",
                           "_versionId": "_versionId",
                           "isNumeric": true,
@@ -79773,9 +80063,9 @@
                           },
                           "kind": "kind",
                           "description": "description",
-                          "creationDate": 9,
+                          "creationDate": 3,
                           "isActive": true,
-                          "lastSeen": 3,
+                          "lastSeen": 1,
                           "eventKey": "eventKey",
                           "_versionId": "_versionId",
                           "isNumeric": true,
@@ -79945,10 +80235,10 @@
                     "key": "key",
                     "updatedAt": 1,
                     "resourcesExpanded": {
-                      "totalCount": 7,
+                      "totalCount": 4,
                       "items": {
                         "flags": {
-                          "totalCount": 5,
+                          "totalCount": 7,
                           "items": [
                             {
                               "archived": true,
@@ -79966,8 +80256,8 @@
                               },
                               "name": "name",
                               "description": "description",
-                              "creationDate": 7,
-                              "_version": 1,
+                              "creationDate": 4,
+                              "_version": 5,
                               "key": "key",
                               "maintainer": {
                                 "kind": "member",
@@ -80020,8 +80310,8 @@
                               },
                               "name": "name",
                               "description": "description",
-                              "creationDate": 7,
-                              "_version": 1,
+                              "creationDate": 4,
+                              "_version": 5,
                               "key": "key",
                               "maintainer": {
                                 "kind": "member",
@@ -80061,11 +80351,11 @@
                           ]
                         },
                         "segments": {
-                          "totalCount": 6,
+                          "totalCount": 0,
                           "items": [
                             {
-                              "generation": 6,
-                              "lastModifiedDate": 9,
+                              "generation": 9,
+                              "lastModifiedDate": 6,
                               "_links": {
                                 "parent": {
                                   "href": "href",
@@ -80077,8 +80367,8 @@
                                 }
                               },
                               "description": "description",
-                              "creationDate": 5,
-                              "version": 9,
+                              "creationDate": 9,
+                              "version": 8,
                               "environmentKey": "environmentKey",
                               "tags": [
                                 "tags",
@@ -80091,8 +80381,8 @@
                               "key": "key"
                             },
                             {
-                              "generation": 6,
-                              "lastModifiedDate": 9,
+                              "generation": 9,
+                              "lastModifiedDate": 6,
                               "_links": {
                                 "parent": {
                                   "href": "href",
@@ -80104,8 +80394,8 @@
                                 }
                               },
                               "description": "description",
-                              "creationDate": 5,
-                              "version": 9,
+                              "creationDate": 9,
+                              "version": 8,
                               "environmentKey": "environmentKey",
                               "tags": [
                                 "tags",
@@ -80122,9 +80412,9 @@
                       }
                     },
                     "resourceSummary": {
-                      "flagCount": 4,
-                      "totalCount": 1,
-                      "segmentCount": 7
+                      "flagCount": 7,
+                      "totalCount": 7,
+                      "segmentCount": 1
                     },
                     "version": 0,
                     "tags": [
@@ -80169,7 +80459,7 @@
                       "totalCount": 6,
                       "items": [
                         {
-                          "createdAt": 2,
+                          "createdAt": 6,
                           "_links": {
                             "parent": {
                               "href": "href",
@@ -80182,17 +80472,17 @@
                           },
                           "name": "name",
                           "description": "description",
-                          "version": 1,
+                          "version": 6,
                           "key": "key",
                           "flagKey": "flagKey",
                           "tags": [
                             "tags",
                             "tags"
                           ],
-                          "updatedAt": 6
+                          "updatedAt": 5
                         },
                         {
-                          "createdAt": 2,
+                          "createdAt": 6,
                           "_links": {
                             "parent": {
                               "href": "href",
@@ -80205,23 +80495,23 @@
                           },
                           "name": "name",
                           "description": "description",
-                          "version": 1,
+                          "version": 6,
                           "key": "key",
                           "flagKey": "flagKey",
                           "tags": [
                             "tags",
                             "tags"
                           ],
-                          "updatedAt": 6
+                          "updatedAt": 5
                         }
                       ]
                     },
                     "segmentsExpanded": {
-                      "totalCount": 8,
+                      "totalCount": 6,
                       "items": [
                         {
-                          "generation": 6,
-                          "lastModifiedDate": 9,
+                          "generation": 9,
+                          "lastModifiedDate": 6,
                           "_links": {
                             "parent": {
                               "href": "href",
@@ -80233,8 +80523,8 @@
                             }
                           },
                           "description": "description",
-                          "creationDate": 5,
-                          "version": 9,
+                          "creationDate": 9,
+                          "version": 8,
                           "environmentKey": "environmentKey",
                           "tags": [
                             "tags",
@@ -80247,8 +80537,8 @@
                           "key": "key"
                         },
                         {
-                          "generation": 6,
-                          "lastModifiedDate": 9,
+                          "generation": 9,
+                          "lastModifiedDate": 6,
                           "_links": {
                             "parent": {
                               "href": "href",
@@ -80260,8 +80550,8 @@
                             }
                           },
                           "description": "description",
-                          "creationDate": 5,
-                          "version": 9,
+                          "creationDate": 9,
+                          "version": 8,
                           "environmentKey": "environmentKey",
                           "tags": [
                             "tags",
@@ -80278,7 +80568,7 @@
                     "_affectsSdkPayload": true,
                     "projectId": "projectId",
                     "flagsExpanded": {
-                      "totalCount": 4,
+                      "totalCount": 9,
                       "items": [
                         {
                           "archived": true,
@@ -80296,8 +80586,8 @@
                           },
                           "name": "name",
                           "description": "description",
-                          "creationDate": 7,
-                          "_version": 1,
+                          "creationDate": 4,
+                          "_version": 5,
                           "key": "key",
                           "maintainer": {
                             "kind": "member",
@@ -80350,8 +80640,8 @@
                           },
                           "name": "name",
                           "description": "description",
-                          "creationDate": 7,
-                          "_version": 1,
+                          "creationDate": 4,
+                          "_version": 5,
                           "key": "key",
                           "maintainer": {
                             "kind": "member",
@@ -80407,8 +80697,8 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "creationDate": 7,
-                    "_version": 1,
+                    "creationDate": 4,
+                    "_version": 5,
                     "key": "key",
                     "maintainer": {
                       "kind": "member",
@@ -80458,9 +80748,9 @@
                     },
                     "kind": "kind",
                     "description": "description",
-                    "creationDate": 9,
+                    "creationDate": 3,
                     "isActive": true,
-                    "lastSeen": 3,
+                    "lastSeen": 1,
                     "eventKey": "eventKey",
                     "_versionId": "_versionId",
                     "isNumeric": true,
@@ -80471,8 +80761,8 @@
                     "key": "key"
                   },
                   "segment": {
-                    "generation": 6,
-                    "lastModifiedDate": 9,
+                    "generation": 9,
+                    "lastModifiedDate": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -80484,8 +80774,8 @@
                       }
                     },
                     "description": "description",
-                    "creationDate": 5,
-                    "version": 9,
+                    "creationDate": 9,
+                    "version": 8,
                     "environmentKey": "environmentKey",
                     "tags": [
                       "tags",
@@ -80498,7 +80788,7 @@
                     "key": "key"
                   },
                   "aiConfig": {
-                    "createdAt": 2,
+                    "createdAt": 6,
                     "_links": {
                       "parent": {
                         "href": "href",
@@ -80511,14 +80801,14 @@
                     },
                     "name": "name",
                     "description": "description",
-                    "version": 1,
+                    "version": 6,
                     "key": "key",
                     "flagKey": "flagKey",
                     "tags": [
                       "tags",
                       "tags"
                     ],
-                    "updatedAt": 6
+                    "updatedAt": 5
                   }
                 },
                 "linkedAt": 1,
@@ -80718,9 +81008,9 @@
       },
       "ResourceSummary": {
         "example": {
-          "flagCount": 4,
-          "totalCount": 1,
-          "segmentCount": 7
+          "flagCount": 7,
+          "totalCount": 7,
+          "segmentCount": 1
         },
         "properties": {
           "flagCount": {
@@ -80902,7 +81192,7 @@
       "ExpandedLinkedFlags": {
         "description": "Details on linked flags for a view - requires passing the 'allFlags' expand field",
         "example": {
-          "totalCount": 4,
+          "totalCount": 9,
           "items": [
             {
               "archived": true,
@@ -80920,8 +81210,8 @@
               },
               "name": "name",
               "description": "description",
-              "creationDate": 7,
-              "_version": 1,
+              "creationDate": 4,
+              "_version": 5,
               "key": "key",
               "maintainer": {
                 "kind": "member",
@@ -80974,8 +81264,8 @@
               },
               "name": "name",
               "description": "description",
-              "creationDate": 7,
-              "_version": 1,
+              "creationDate": 4,
+              "_version": 5,
               "key": "key",
               "maintainer": {
                 "kind": "member",
@@ -81034,11 +81324,11 @@
       "ExpandedLinkedSegments": {
         "description": "Details on linked segments for a view - requires passing the 'allSegments' expand field",
         "example": {
-          "totalCount": 8,
+          "totalCount": 6,
           "items": [
             {
-              "generation": 6,
-              "lastModifiedDate": 9,
+              "generation": 9,
+              "lastModifiedDate": 6,
               "_links": {
                 "parent": {
                   "href": "href",
@@ -81050,8 +81340,8 @@
                 }
               },
               "description": "description",
-              "creationDate": 5,
-              "version": 9,
+              "creationDate": 9,
+              "version": 8,
               "environmentKey": "environmentKey",
               "tags": [
                 "tags",
@@ -81064,8 +81354,8 @@
               "key": "key"
             },
             {
-              "generation": 6,
-              "lastModifiedDate": 9,
+              "generation": 9,
+              "lastModifiedDate": 6,
               "_links": {
                 "parent": {
                   "href": "href",
@@ -81077,8 +81367,8 @@
                 }
               },
               "description": "description",
-              "creationDate": 5,
-              "version": 9,
+              "creationDate": 9,
+              "version": 8,
               "environmentKey": "environmentKey",
               "tags": [
                 "tags",
@@ -81114,7 +81404,7 @@
           "totalCount": 6,
           "items": [
             {
-              "createdAt": 2,
+              "createdAt": 6,
               "_links": {
                 "parent": {
                   "href": "href",
@@ -81127,17 +81417,17 @@
               },
               "name": "name",
               "description": "description",
-              "version": 1,
+              "version": 6,
               "key": "key",
               "flagKey": "flagKey",
               "tags": [
                 "tags",
                 "tags"
               ],
-              "updatedAt": 6
+              "updatedAt": 5
             },
             {
-              "createdAt": 2,
+              "createdAt": 6,
               "_links": {
                 "parent": {
                   "href": "href",
@@ -81150,14 +81440,14 @@
               },
               "name": "name",
               "description": "description",
-              "version": 1,
+              "version": 6,
               "key": "key",
               "flagKey": "flagKey",
               "tags": [
                 "tags",
                 "tags"
               ],
-              "updatedAt": 6
+              "updatedAt": 5
             }
           ]
         },
@@ -81180,7 +81470,7 @@
       },
       "ExpandedLinkedMetrics": {
         "example": {
-          "totalCount": 6,
+          "totalCount": 2,
           "items": [
             {
               "_links": {
@@ -81195,9 +81485,9 @@
               },
               "kind": "kind",
               "description": "description",
-              "creationDate": 9,
+              "creationDate": 3,
               "isActive": true,
-              "lastSeen": 3,
+              "lastSeen": 1,
               "eventKey": "eventKey",
               "_versionId": "_versionId",
               "isNumeric": true,
@@ -81220,9 +81510,9 @@
               },
               "kind": "kind",
               "description": "description",
-              "creationDate": 9,
+              "creationDate": 3,
               "isActive": true,
-              "lastSeen": 3,
+              "lastSeen": 1,
               "eventKey": "eventKey",
               "_versionId": "_versionId",
               "isNumeric": true,
@@ -81254,10 +81544,10 @@
       "ExpandedLinkedResources": {
         "description": "Details on linked resources for a view - requires passing the 'allResources' expand field",
         "example": {
-          "totalCount": 7,
+          "totalCount": 4,
           "items": {
             "flags": {
-              "totalCount": 5,
+              "totalCount": 7,
               "items": [
                 {
                   "archived": true,
@@ -81275,8 +81565,8 @@
                   },
                   "name": "name",
                   "description": "description",
-                  "creationDate": 7,
-                  "_version": 1,
+                  "creationDate": 4,
+                  "_version": 5,
                   "key": "key",
                   "maintainer": {
                     "kind": "member",
@@ -81329,8 +81619,8 @@
                   },
                   "name": "name",
                   "description": "description",
-                  "creationDate": 7,
-                  "_version": 1,
+                  "creationDate": 4,
+                  "_version": 5,
                   "key": "key",
                   "maintainer": {
                     "kind": "member",
@@ -81370,11 +81660,11 @@
               ]
             },
             "segments": {
-              "totalCount": 6,
+              "totalCount": 0,
               "items": [
                 {
-                  "generation": 6,
-                  "lastModifiedDate": 9,
+                  "generation": 9,
+                  "lastModifiedDate": 6,
                   "_links": {
                     "parent": {
                       "href": "href",
@@ -81386,8 +81676,8 @@
                     }
                   },
                   "description": "description",
-                  "creationDate": 5,
-                  "version": 9,
+                  "creationDate": 9,
+                  "version": 8,
                   "environmentKey": "environmentKey",
                   "tags": [
                     "tags",
@@ -81400,8 +81690,8 @@
                   "key": "key"
                 },
                 {
-                  "generation": 6,
-                  "lastModifiedDate": 9,
+                  "generation": 9,
+                  "lastModifiedDate": 6,
                   "_links": {
                     "parent": {
                       "href": "href",
@@ -81413,8 +81703,8 @@
                     }
                   },
                   "description": "description",
-                  "creationDate": 5,
-                  "version": 9,
+                  "creationDate": 9,
+                  "version": 8,
                   "environmentKey": "environmentKey",
                   "tags": [
                     "tags",
@@ -81525,8 +81815,8 @@
           },
           "name": "name",
           "description": "description",
-          "creationDate": 7,
-          "_version": 1,
+          "creationDate": 4,
+          "_version": 5,
           "key": "key",
           "maintainer": {
             "kind": "member",
@@ -81682,7 +81972,7 @@
       "ExpandedAIConfig": {
         "description": "Agent config representation for Views API - contains only fields actually used by the Views service",
         "example": {
-          "createdAt": 2,
+          "createdAt": 6,
           "_links": {
             "parent": {
               "href": "href",
@@ -81695,14 +81985,14 @@
           },
           "name": "name",
           "description": "description",
-          "version": 1,
+          "version": 6,
           "key": "key",
           "flagKey": "flagKey",
           "tags": [
             "tags",
             "tags"
           ],
-          "updatedAt": 6
+          "updatedAt": 5
         },
         "properties": {
           "key": {
@@ -81756,8 +82046,8 @@
       "ExpandedSegment": {
         "description": "Segment representation for Views API - contains only fields actually used by the Views service",
         "example": {
-          "generation": 6,
-          "lastModifiedDate": 9,
+          "generation": 9,
+          "lastModifiedDate": 6,
           "_links": {
             "parent": {
               "href": "href",
@@ -81769,8 +82059,8 @@
             }
           },
           "description": "description",
-          "creationDate": 5,
-          "version": 9,
+          "creationDate": 9,
+          "version": 8,
           "environmentKey": "environmentKey",
           "tags": [
             "tags",
@@ -81861,9 +82151,9 @@
           },
           "kind": "kind",
           "description": "description",
-          "creationDate": 9,
+          "creationDate": 3,
           "isActive": true,
-          "lastSeen": 3,
+          "lastSeen": 1,
           "eventKey": "eventKey",
           "_versionId": "_versionId",
           "isNumeric": true,
@@ -82403,7 +82693,7 @@
         "example": {
           "view": {
             "metricsExpanded": {
-              "totalCount": 6,
+              "totalCount": 2,
               "items": [
                 {
                   "_links": {
@@ -82418,9 +82708,9 @@
                   },
                   "kind": "kind",
                   "description": "description",
-                  "creationDate": 9,
+                  "creationDate": 3,
                   "isActive": true,
-                  "lastSeen": 3,
+                  "lastSeen": 1,
                   "eventKey": "eventKey",
                   "_versionId": "_versionId",
                   "isNumeric": true,
@@ -82443,9 +82733,9 @@
                   },
                   "kind": "kind",
                   "description": "description",
-                  "creationDate": 9,
+                  "creationDate": 3,
                   "isActive": true,
-                  "lastSeen": 3,
+                  "lastSeen": 1,
                   "eventKey": "eventKey",
                   "_versionId": "_versionId",
                   "isNumeric": true,
@@ -82615,10 +82905,10 @@
             "key": "key",
             "updatedAt": 1,
             "resourcesExpanded": {
-              "totalCount": 7,
+              "totalCount": 4,
               "items": {
                 "flags": {
-                  "totalCount": 5,
+                  "totalCount": 7,
                   "items": [
                     {
                       "archived": true,
@@ -82636,8 +82926,8 @@
                       },
                       "name": "name",
                       "description": "description",
-                      "creationDate": 7,
-                      "_version": 1,
+                      "creationDate": 4,
+                      "_version": 5,
                       "key": "key",
                       "maintainer": {
                         "kind": "member",
@@ -82690,8 +82980,8 @@
                       },
                       "name": "name",
                       "description": "description",
-                      "creationDate": 7,
-                      "_version": 1,
+                      "creationDate": 4,
+                      "_version": 5,
                       "key": "key",
                       "maintainer": {
                         "kind": "member",
@@ -82731,11 +83021,11 @@
                   ]
                 },
                 "segments": {
-                  "totalCount": 6,
+                  "totalCount": 0,
                   "items": [
                     {
-                      "generation": 6,
-                      "lastModifiedDate": 9,
+                      "generation": 9,
+                      "lastModifiedDate": 6,
                       "_links": {
                         "parent": {
                           "href": "href",
@@ -82747,8 +83037,8 @@
                         }
                       },
                       "description": "description",
-                      "creationDate": 5,
-                      "version": 9,
+                      "creationDate": 9,
+                      "version": 8,
                       "environmentKey": "environmentKey",
                       "tags": [
                         "tags",
@@ -82761,8 +83051,8 @@
                       "key": "key"
                     },
                     {
-                      "generation": 6,
-                      "lastModifiedDate": 9,
+                      "generation": 9,
+                      "lastModifiedDate": 6,
                       "_links": {
                         "parent": {
                           "href": "href",
@@ -82774,8 +83064,8 @@
                         }
                       },
                       "description": "description",
-                      "creationDate": 5,
-                      "version": 9,
+                      "creationDate": 9,
+                      "version": 8,
                       "environmentKey": "environmentKey",
                       "tags": [
                         "tags",
@@ -82792,9 +83082,9 @@
               }
             },
             "resourceSummary": {
-              "flagCount": 4,
-              "totalCount": 1,
-              "segmentCount": 7
+              "flagCount": 7,
+              "totalCount": 7,
+              "segmentCount": 1
             },
             "version": 0,
             "tags": [
@@ -82839,7 +83129,7 @@
               "totalCount": 6,
               "items": [
                 {
-                  "createdAt": 2,
+                  "createdAt": 6,
                   "_links": {
                     "parent": {
                       "href": "href",
@@ -82852,17 +83142,17 @@
                   },
                   "name": "name",
                   "description": "description",
-                  "version": 1,
+                  "version": 6,
                   "key": "key",
                   "flagKey": "flagKey",
                   "tags": [
                     "tags",
                     "tags"
                   ],
-                  "updatedAt": 6
+                  "updatedAt": 5
                 },
                 {
-                  "createdAt": 2,
+                  "createdAt": 6,
                   "_links": {
                     "parent": {
                       "href": "href",
@@ -82875,23 +83165,23 @@
                   },
                   "name": "name",
                   "description": "description",
-                  "version": 1,
+                  "version": 6,
                   "key": "key",
                   "flagKey": "flagKey",
                   "tags": [
                     "tags",
                     "tags"
                   ],
-                  "updatedAt": 6
+                  "updatedAt": 5
                 }
               ]
             },
             "segmentsExpanded": {
-              "totalCount": 8,
+              "totalCount": 6,
               "items": [
                 {
-                  "generation": 6,
-                  "lastModifiedDate": 9,
+                  "generation": 9,
+                  "lastModifiedDate": 6,
                   "_links": {
                     "parent": {
                       "href": "href",
@@ -82903,8 +83193,8 @@
                     }
                   },
                   "description": "description",
-                  "creationDate": 5,
-                  "version": 9,
+                  "creationDate": 9,
+                  "version": 8,
                   "environmentKey": "environmentKey",
                   "tags": [
                     "tags",
@@ -82917,8 +83207,8 @@
                   "key": "key"
                 },
                 {
-                  "generation": 6,
-                  "lastModifiedDate": 9,
+                  "generation": 9,
+                  "lastModifiedDate": 6,
                   "_links": {
                     "parent": {
                       "href": "href",
@@ -82930,8 +83220,8 @@
                     }
                   },
                   "description": "description",
-                  "creationDate": 5,
-                  "version": 9,
+                  "creationDate": 9,
+                  "version": 8,
                   "environmentKey": "environmentKey",
                   "tags": [
                     "tags",
@@ -82948,7 +83238,7 @@
             "_affectsSdkPayload": true,
             "projectId": "projectId",
             "flagsExpanded": {
-              "totalCount": 4,
+              "totalCount": 9,
               "items": [
                 {
                   "archived": true,
@@ -82966,8 +83256,8 @@
                   },
                   "name": "name",
                   "description": "description",
-                  "creationDate": 7,
-                  "_version": 1,
+                  "creationDate": 4,
+                  "_version": 5,
                   "key": "key",
                   "maintainer": {
                     "kind": "member",
@@ -83020,8 +83310,8 @@
                   },
                   "name": "name",
                   "description": "description",
-                  "creationDate": 7,
-                  "_version": 1,
+                  "creationDate": 4,
+                  "_version": 5,
                   "key": "key",
                   "maintainer": {
                     "kind": "member",
@@ -83077,8 +83367,8 @@
             },
             "name": "name",
             "description": "description",
-            "creationDate": 7,
-            "_version": 1,
+            "creationDate": 4,
+            "_version": 5,
             "key": "key",
             "maintainer": {
               "kind": "member",
@@ -83128,9 +83418,9 @@
             },
             "kind": "kind",
             "description": "description",
-            "creationDate": 9,
+            "creationDate": 3,
             "isActive": true,
-            "lastSeen": 3,
+            "lastSeen": 1,
             "eventKey": "eventKey",
             "_versionId": "_versionId",
             "isNumeric": true,
@@ -83141,8 +83431,8 @@
             "key": "key"
           },
           "segment": {
-            "generation": 6,
-            "lastModifiedDate": 9,
+            "generation": 9,
+            "lastModifiedDate": 6,
             "_links": {
               "parent": {
                 "href": "href",
@@ -83154,8 +83444,8 @@
               }
             },
             "description": "description",
-            "creationDate": 5,
-            "version": 9,
+            "creationDate": 9,
+            "version": 8,
             "environmentKey": "environmentKey",
             "tags": [
               "tags",
@@ -83168,7 +83458,7 @@
             "key": "key"
           },
           "aiConfig": {
-            "createdAt": 2,
+            "createdAt": 6,
             "_links": {
               "parent": {
                 "href": "href",
@@ -83181,14 +83471,14 @@
             },
             "name": "name",
             "description": "description",
-            "version": 1,
+            "version": 6,
             "key": "key",
             "flagKey": "flagKey",
             "tags": [
               "tags",
               "tags"
             ],
-            "updatedAt": 6
+            "updatedAt": 5
           }
         },
         "properties": {
@@ -83323,7 +83613,7 @@
       },
       "ExpandedLinkedResourcesFlags": {
         "example": {
-          "totalCount": 5,
+          "totalCount": 7,
           "items": [
             {
               "archived": true,
@@ -83341,8 +83631,8 @@
               },
               "name": "name",
               "description": "description",
-              "creationDate": 7,
-              "_version": 1,
+              "creationDate": 4,
+              "_version": 5,
               "key": "key",
               "maintainer": {
                 "kind": "member",
@@ -83395,8 +83685,8 @@
               },
               "name": "name",
               "description": "description",
-              "creationDate": 7,
-              "_version": 1,
+              "creationDate": 4,
+              "_version": 5,
               "key": "key",
               "maintainer": {
                 "kind": "member",
@@ -83455,11 +83745,11 @@
       },
       "ExpandedLinkedResourcesSegments": {
         "example": {
-          "totalCount": 6,
+          "totalCount": 0,
           "items": [
             {
-              "generation": 6,
-              "lastModifiedDate": 9,
+              "generation": 9,
+              "lastModifiedDate": 6,
               "_links": {
                 "parent": {
                   "href": "href",
@@ -83471,8 +83761,8 @@
                 }
               },
               "description": "description",
-              "creationDate": 5,
-              "version": 9,
+              "creationDate": 9,
+              "version": 8,
               "environmentKey": "environmentKey",
               "tags": [
                 "tags",
@@ -83485,8 +83775,8 @@
               "key": "key"
             },
             {
-              "generation": 6,
-              "lastModifiedDate": 9,
+              "generation": 9,
+              "lastModifiedDate": 6,
               "_links": {
                 "parent": {
                   "href": "href",
@@ -83498,8 +83788,8 @@
                 }
               },
               "description": "description",
-              "creationDate": 5,
-              "version": 9,
+              "creationDate": 9,
+              "version": 8,
               "environmentKey": "environmentKey",
               "tags": [
                 "tags",
@@ -83534,7 +83824,7 @@
       "ExpandedLinkedResourcesItems": {
         "example": {
           "flags": {
-            "totalCount": 5,
+            "totalCount": 7,
             "items": [
               {
                 "archived": true,
@@ -83552,8 +83842,8 @@
                 },
                 "name": "name",
                 "description": "description",
-                "creationDate": 7,
-                "_version": 1,
+                "creationDate": 4,
+                "_version": 5,
                 "key": "key",
                 "maintainer": {
                   "kind": "member",
@@ -83606,8 +83896,8 @@
                 },
                 "name": "name",
                 "description": "description",
-                "creationDate": 7,
-                "_version": 1,
+                "creationDate": 4,
+                "_version": 5,
                 "key": "key",
                 "maintainer": {
                   "kind": "member",
@@ -83647,11 +83937,11 @@
             ]
           },
           "segments": {
-            "totalCount": 6,
+            "totalCount": 0,
             "items": [
               {
-                "generation": 6,
-                "lastModifiedDate": 9,
+                "generation": 9,
+                "lastModifiedDate": 6,
                 "_links": {
                   "parent": {
                     "href": "href",
@@ -83663,8 +83953,8 @@
                   }
                 },
                 "description": "description",
-                "creationDate": 5,
-                "version": 9,
+                "creationDate": 9,
+                "version": 8,
                 "environmentKey": "environmentKey",
                 "tags": [
                   "tags",
@@ -83677,8 +83967,8 @@
                 "key": "key"
               },
               {
-                "generation": 6,
-                "lastModifiedDate": 9,
+                "generation": 9,
+                "lastModifiedDate": 6,
                 "_links": {
                   "parent": {
                     "href": "href",
@@ -83690,8 +83980,8 @@
                   }
                 },
                 "description": "description",
-                "creationDate": 5,
-                "version": 9,
+                "creationDate": 9,
+                "version": 8,
                 "environmentKey": "environmentKey",
                 "tags": [
                   "tags",
