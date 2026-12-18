@@ -48458,7 +48458,7 @@
             "description": "Whether the denominator aggregates a numeric value. Required."
           },
           "dataSource": {
-            "description": "Warehouse data source for the denominator events. Omit or use 'launchdarkly-hosted' for SDK-tracked events.",
+            "description": "The data source for the denominator events. Omit to use the numerator's data source. For a warehouse numerator, the denominator always uses a warehouse data source; 'launchdarkly-hosted' applies only when the numerator is LD-hosted.",
             "$ref": "#/components/schemas/MetricDataSourceRefRep"
           },
           "unitAggregationType": {
@@ -54308,7 +54308,7 @@
             "description": "For a numeric denominator, the column holding the numeric value"
           },
           "dataSource": {
-            "description": "The data source for the denominator events. Uses 'launchdarkly-hosted' for SDK-tracked events.",
+            "description": "The data source for the denominator events. Omit to use the numerator's data source. For a warehouse numerator, the denominator always uses a warehouse data source; 'launchdarkly-hosted' applies only when the numerator is LD-hosted.",
             "$ref": "#/components/schemas/MetricDataSourceRefRep"
           },
           "filters": {
@@ -63799,6 +63799,7 @@
       "ModelConfig": {
         "example": {
           "costPerOutputToken": 0.00004,
+          "costPerCacheCreationInputToken": 0.00000625,
           "_maintainer": {
             "kind": "kind"
           },
@@ -63986,6 +63987,12 @@
             "format": "double",
             "type": "number"
           },
+          "costPerCacheCreationInputToken": {
+            "description": "Cost per input token written to the prompt cache in USD",
+            "example": 0.00000625,
+            "format": "double",
+            "type": "number"
+          },
           "isRestricted": {
             "description": "Whether the model is on the project's restricted list. Config variations cannot select a restricted model. To change this, use the add or remove restricted models endpoints.",
             "type": "boolean"
@@ -64034,6 +64041,7 @@
           "items": [
             {
               "costPerOutputToken": 0.00004,
+              "costPerCacheCreationInputToken": 0.00000625,
               "_maintainer": {
                 "kind": "kind"
               },
@@ -64146,6 +64154,7 @@
             },
             {
               "costPerOutputToken": 0.00004,
+              "costPerCacheCreationInputToken": 0.00000625,
               "_maintainer": {
                 "kind": "kind"
               },

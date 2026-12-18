@@ -99,6 +99,8 @@ A service token's permissions are permanently fixed after you create it. You can
 >
 > You can never give a service token more permissions than you have.
 
+Service tokens do not use role attribute (A role attribute is a key that you may use to parameterize a role.) values. This applies to the roles assigned to the token and to the roles that limit it to its creator's permissions. A statement that uses a role attribute, such as `proj/${roleAttribute/projectKey}`, does not match the projects it matches for you. To limit a service token to specific projects, list the project keys directly in a custom role or inline policy.
+
 Use a service token to create long-term integrations with the LaunchDarkly API.
 
 ## API token usage visibility
