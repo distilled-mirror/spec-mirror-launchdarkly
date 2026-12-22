@@ -88780,6 +88780,10 @@
       },
       "ObservabilityAlertSource": {
         "example": {
+          "groupByValues": [
+            "groupByValues",
+            "groupByValues"
+          ],
           "alertId": 0,
           "type": "observabilityAlert"
         },
@@ -88792,6 +88796,15 @@
           },
           "alertId": {
             "type": "integer"
+          },
+          "groupByValues": {
+            "description": "Optional list of alert group-by values that can fire this trigger. When omitted or empty, all groups fire the trigger.",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
           }
         },
         "required": [
@@ -88847,6 +88860,10 @@
               "name": "name",
               "id": "046b6c7f-0b8a-43b9-b35d-6489e6daee91",
               "triggerSource": {
+                "groupByValues": [
+                  "groupByValues",
+                  "groupByValues"
+                ],
                 "alertId": 0,
                 "type": "observabilityAlert"
               },
@@ -88874,6 +88891,10 @@
               "name": "name",
               "id": "046b6c7f-0b8a-43b9-b35d-6489e6daee91",
               "triggerSource": {
+                "groupByValues": [
+                  "groupByValues",
+                  "groupByValues"
+                ],
                 "alertId": 0,
                 "type": "observabilityAlert"
               },
@@ -88924,6 +88945,10 @@
           "name": "name",
           "id": "046b6c7f-0b8a-43b9-b35d-6489e6daee91",
           "triggerSource": {
+            "groupByValues": [
+              "groupByValues",
+              "groupByValues"
+            ],
             "alertId": 0,
             "type": "observabilityAlert"
           },
@@ -89117,6 +89142,10 @@
           "resourceKey": "resourceKey",
           "name": "name",
           "triggerSource": {
+            "groupByValues": [
+              "groupByValues",
+              "groupByValues"
+            ],
             "alertId": 0,
             "type": "observabilityAlert"
           }
